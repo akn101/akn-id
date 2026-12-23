@@ -181,6 +181,7 @@ input::placeholder { color: var(--text-muted); }
       <div class="status-icon">🚫</div>
       <div class="card-title" style="text-align:center">Access Denied</div>
       <p style="margin-top:8px">This account has not been approved.</p>
+      <div id="rejected-detail" style="margin-top:12px;font-size:12px;color:var(--text-muted);line-height:1.6"></div>
       <button class="btn" id="btn-rejected-logout" style="margin-top:20px">Sign Out</button>
     </div>
 
@@ -219,6 +220,7 @@ const db = getFirestore(app);
 
 const params = new URLSearchParams(location.search);
 const redirectTo = params.get('redirect') || null;
+const explicitProject = params.get('project') || null;
 
 const ADMIN_EMAIL = 'kabir.a@akn.me.uk';
 
@@ -228,7 +230,11 @@ const ADMIN_EMAIL = 'kabir.a@akn.me.uk';
 // is not left behind in history, the Referer header, or a copied link.
 const bridgeToken = params.get('customToken');
 if (bridgeToken) {
-  const clean = location.pathname + (redirectTo ? '?redirect=' + encodeURIComponent(redirectTo) : '');
+  const keep = new URLSearchParams();
+  if (redirectTo) keep.set('redirect', redirectTo);
+  if (explicitProject) keep.set('project', explicitProject);
+  const qs = keep.toString();
+  const clean = location.pathname + (qs ? '?' + qs : '');
   history.replaceState({}, '', clean);
   signInWithCustomToken(auth, bridgeToken).catch(err => {
     console.warn('bridge sign-in failed:', err?.code || err?.message || err);
@@ -254,8 +260,14 @@ function setError(id, msg) { document.getElementById(id).textContent = msg; }
 // Which project this destination corresponds to. Hoisted out of the redirect
 // block because the approval check below needs it too.
 function projectFor(dest) {
+  if (explicitProject) return explicitProject;
   try {
-    const subdomain = new URL(dest).hostname.split('.')[0];
+    const u = new URL(dest);
+    const destProject = u.searchParams.get('project');
+    if (destProject) return destProject;
+    const subdomain = u.hostname.split('.')[0];
+    if (subdomain === 'pbx') return 'pbx';
+    if (subdomain === 'prm' || subdomain === 'bonds') return 'aria';
     if (subdomain === 'startpage') return 'startpage';
     if (subdomain === 'thoughts') return 'thoughts';
     if (subdomain === 'docs' || subdomain === 'docs-next') return 'docs';
@@ -296,7 +308,18 @@ async function handleSignedIn(user) {
 
   if (verdict) {
     if (verdict.approved) { finishSignIn(); return; }
-    if (verdict.reason === 'rejected') { showView('rejected'); return; }
+    if (verdict.reason === 'rejected' || verdict.reason === 'denied') {
+      const detail = document.getElementById('rejected-detail');
+      if (detail) detail.textContent = verdict.note || verdict.message || '';
+      showView('rejected');
+      return;
+    }
+    if (verdict.reason === 'no_project_access') {
+      const detail = document.getElementById('rejected-detail');
+      if (detail) detail.textContent = verdict.message || 'Your account does not have access to this application.';
+      showView('rejected');
+      return;
+    }
     if (verdict.reason === 'phone_not_linked') {
       // Phone is resolve-only by design: it signs in a number already on
       // someone's record and never creates an account. Say so, instead of

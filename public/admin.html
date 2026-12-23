@@ -189,6 +189,31 @@ input:focus, select:focus { border-color: var(--input-focus); }
   </div>
 
   <div class="tab-panel" id="tab-rules">
+    <div class="card" style="padding:20px;margin-bottom:20px">
+      <div class="section-title">Bonds Live Resolver &amp; Simulator</div>
+      <div id="sim-health" style="font-size:12px;color:var(--text-muted);margin-bottom:12px">Loading index status…</div>
+      <div class="form-row">
+        <div class="field" style="flex:2">
+          <label>Identifier (email, E.164 phone, or social handle/URL)</label>
+          <input type="text" id="sim-identity" placeholder="email, +44… phone, linkedin/instagram/github handle or URL" />
+        </div>
+        <div class="field" style="max-width:160px">
+          <label>Type</label>
+          <select id="sim-type">
+            <option value="auto">auto</option>
+            <option value="phone">phone</option>
+            <option value="email">email</option>
+            <option value="social">social</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:4px">
+        <button class="btn" id="btn-sim-run">Simulate</button>
+        <span class="msg" id="sim-msg" style="margin:0"></span>
+      </div>
+      <div id="sim-result" style="display:none;margin-top:14px"></div>
+    </div>
+
     <!-- A rule turns an affiliation into access. It is the only thing that can,
          and that is deliberate: bonds group membership is a filing decision made
          in a CRM, so it must not be able to open a door by itself. -->
@@ -871,6 +896,7 @@ let vocabulary = null;
 let previewedRule = null;   // only a previewed rule may be saved
 
 async function loadRulesTab() {
+  loadBondsHealth();
   if (!vocabulary) {
     try {
       vocabulary = await api('/auth/bonds/vocabulary');
@@ -882,6 +908,86 @@ async function loadRulesTab() {
   }
   loadRules();
 }
+
+async function loadBondsHealth() {
+  const el = document.getElementById('sim-health');
+  if (!el) return;
+  try {
+    const h = await api('/auth/bonds/health');
+    if (!h.configured) {
+      el.textContent = 'Bonds is not configured.';
+      return;
+    }
+    const idx = h.index || {};
+    const parts = [
+      h.reachable ? 'Bonds reachable' : `Bonds unreachable (${h.error || 'error'})`,
+      `${idx.contacts ?? 0} contacts indexed`,
+      `${idx.keys ?? 0} keys`,
+      idx.updatedAt ? `refreshed ${new Date(idx.updatedAt).toLocaleTimeString()}` : 'not yet refreshed',
+    ];
+    el.textContent = parts.join(' · ') + (idx.lastError ? ` · warning: ${idx.lastError}` : '');
+  } catch (e) {
+    el.textContent = `Could not load Bonds health: ${e.message}`;
+  }
+}
+
+async function runBondsSimulate() {
+  const identity = document.getElementById('sim-identity').value.trim();
+  const type = document.getElementById('sim-type').value;
+  const msg = document.getElementById('sim-msg');
+  const out = document.getElementById('sim-result');
+  const btn = document.getElementById('btn-sim-run');
+  if (!identity) {
+    msg.className = 'msg msg-err';
+    msg.textContent = 'Enter an email, phone, or social handle.';
+    return;
+  }
+  btn.disabled = true;
+  msg.className = 'msg';
+  msg.textContent = 'Looking up…';
+  out.style.display = 'none';
+  try {
+    const r = await api(`/auth/bonds/simulate?identity=${encodeURIComponent(identity)}&type=${encodeURIComponent(type)}`);
+    msg.textContent = '';
+    const chips = (items, empty = 'none') => items && items.length
+      ? items.map(x => `<span class="tag">${escHtml(x)}</span>`).join('')
+      : `<span style="font-size:12px;color:var(--text-muted)">${empty}</span>`;
+    const eff = r.effective || {};
+    const contactLine = r.matched
+      ? `<strong>${escHtml(r.contact?.name || r.contact?.contactId || 'Unnamed contact')}</strong> · matched on <code>${escHtml(r.matchedOn || r.type)}</code>${r.ambiguous ? ' · <span style="color:#fca5a5">AMBIGUOUS (not enriched)</span>' : ''}`
+      : '<span style="color:var(--text-muted)">No Bonds contact matched</span>';
+    const labelNames = (r.labels || []).map(l => l.name || l.slug).filter(Boolean);
+    const groupNames = (r.groups || []).map(g => g.name).filter(Boolean);
+    const noteHtml = r.aknIdNote
+      ? `<div style="margin-top:8px"><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">aknID note</div><pre style="margin:0;padding:8px;border-radius:6px;background:rgba(255,255,255,0.04);font-size:12px;overflow:auto">${escHtml(r.aknIdNote.body || '')}</pre></div>`
+      : '';
+    out.innerHTML = `
+      <div class="readonly-box">
+        <div style="font-size:13px">${contactLine}</div>
+        <div style="margin-top:8px;font-size:12px;color:var(--text-muted)">
+          Effective: <strong>${escHtml(eff.status || 'pending')}</strong> · role <strong>${escHtml(eff.role || 'user')}</strong>
+          ${eff.reason ? ` · ${escHtml(eff.reason)}` : ''}
+        </div>
+        <div style="margin-top:8px"><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">Projects</div><div class="chip-row">${chips(eff.projects)}</div></div>
+        <div style="margin-top:8px"><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">Entitlements</div><div class="chip-row">${chips(eff.entitlements)}</div></div>
+        <div style="margin-top:8px"><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">Labels</div><div class="chip-row">${chips(labelNames)}</div></div>
+        <div style="margin-top:8px"><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">Groups</div><div class="chip-row">${chips(groupNames)}</div></div>
+        <div style="margin-top:8px;font-size:11px;color:var(--text-muted)">Sources: ${escHtml((eff.sources || []).join(', ') || 'default')}</div>
+        ${noteHtml}
+      </div>`;
+    out.style.display = 'block';
+  } catch (e) {
+    msg.className = 'msg msg-err';
+    msg.textContent = e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+document.getElementById('btn-sim-run').addEventListener('click', runBondsSimulate);
+document.getElementById('sim-identity').addEventListener('keydown', e => {
+  if (e.key === 'Enter') runBondsSimulate();
+});
 
 function renderPickers(filter = '') {
   const f = filter.trim().toLowerCase();
