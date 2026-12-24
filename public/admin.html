@@ -10,10 +10,16 @@
 /* Page-specific. The shared tokens and shell come from akn.css; the admin
    panel keeps its own denser .btn, .card and .page because it is a table
    view, not a form page, and those differences are deliberate. */
-.topbar { display: flex; align-items: center; justify-content: space-between; padding: 20px 32px; border-bottom: 1px solid var(--card-border); }
-.topbar-right { display: flex; gap: 16px; align-items: center; font-size: 12px; color: var(--text-muted); }
+.topbar { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 32px; background: rgba(12,12,20,0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--card-border); }
+.topbar-right { display: flex; gap: 16px; align-items: center; font-size: 12px; color: var(--text-muted); flex-shrink: 0; }
 .topbar-right a { color: var(--btn-color); text-decoration: none; }
-.page { max-width: 900px; margin: 0 auto; padding: 40px 24px 80px; }
+#btn-signout { white-space: nowrap; }
+@media (max-width: 560px) {
+  .topbar { padding: 14px 16px; }
+  .topbar-right { gap: 10px; }
+  #admin-name { display: none; }
+}
+.page { max-width: 900px; margin: 0 auto; padding: 32px 24px 80px; }
 h1 { font-size: 1.2rem; font-weight: 500; margin-bottom: 4px; }
 .page-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 36px; }
 .tabs { display: flex; gap: 4px; margin-bottom: 28px; border-bottom: 1px solid var(--card-border); }
