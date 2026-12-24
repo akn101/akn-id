@@ -268,10 +268,15 @@ function projectFor(dest) {
     const subdomain = u.hostname.split('.')[0];
     if (subdomain === 'pbx') return 'pbx';
     if (subdomain === 'prm' || subdomain === 'bonds') return 'aria';
+    if (subdomain === 'colocate') return 'colocate';
+    if (subdomain === 'pico') return 'pico';
+    if (subdomain === 'letters') return 'letters';
     if (subdomain === 'startpage') return 'startpage';
     if (subdomain === 'thoughts') return 'thoughts';
     if (subdomain === 'docs' || subdomain === 'docs-next') return 'docs';
-    if (subdomain === 'cloud' || subdomain === 'casanova') return 'nextcloud';
+    if (subdomain === 'cloud' || subdomain === 'casanova') {
+      return u.pathname.startsWith('/music') ? 'music' : 'nextcloud';
+    }
     if (['halcyon', 'www', 'akn'].includes(subdomain)) return 'halcyon';
   } catch {}
   return 'halcyon';
