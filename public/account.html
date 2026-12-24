@@ -174,8 +174,9 @@ const db = getFirestore(app);
 // to the SAME uid, which is the only safe way to converge them.
 const PROVIDERS = [
   { id: 'google.com', label: 'Google', Provider: GoogleAuthProvider },
-  { id: 'apple.com', label: 'Apple', Provider: () => new OAuthProvider('apple.com') },
-  { id: 'linkedin.com', label: 'LinkedIn', Provider: () => new OAuthProvider('linkedin.com') },
+  { id: 'apple.com', label: 'Apple', Provider: null, bridgeIdp: 'apple' },
+  { id: 'linkedin.com', label: 'LinkedIn', Provider: null, bridgeIdp: 'linkedin' },
+  { id: 'github.com', label: 'GitHub', Provider: null, bridgeIdp: 'github' },
   { id: 'password', label: 'Email / Password', Provider: null },
   // Phone cannot use linkWithPopup — it needs a reCAPTCHA and an SMS round trip,
   // so it has its own handler below rather than a Provider constructor.
@@ -286,11 +287,13 @@ onAuthStateChanged(auth, async user => {
         <span class="provider-dot ${linked.includes(p.id) ? 'dot-linked' : 'dot-unlinked'}"></span>
         ${p.label}
       </div>
-      ${(p.Provider || p.link === 'phone') && !linked.includes(p.id)
-        ? `<button class="btn" onclick="${p.link === 'phone' ? 'linkPhone()' : `linkProvider('${p.id}')`}">Link</button>`
-        : linked.includes(p.id) && linked.length > 1 && p.Provider
-          ? `<button class="btn btn-danger" onclick="unlinkProvider('${p.id}')">Unlink</button>`
-          : `<span style="font-size:12px;color:var(--text-muted)">${linked.includes(p.id) ? 'Active' : '—'}</span>`
+      ${p.bridgeIdp
+        ? `<button class="btn" onclick="linkViaBridge('${p.bridgeIdp}')">${linked.includes(p.id) ? 'Reconnect' : 'Link'}</button>`
+        : (p.Provider || p.link === 'phone') && !linked.includes(p.id)
+          ? `<button class="btn" onclick="${p.link === 'phone' ? 'linkPhone()' : `linkProvider('${p.id}')`}">Link</button>`
+          : linked.includes(p.id) && linked.length > 1 && p.Provider
+            ? `<button class="btn btn-danger" onclick="unlinkProvider('${p.id}')">Unlink</button>`
+            : `<span style="font-size:12px;color:var(--text-muted)">${linked.includes(p.id) ? 'Active' : '—'}</span>`
       }
     </div>
   `).join('');
@@ -330,6 +333,11 @@ onAuthStateChanged(auth, async user => {
   });
 });
 
+window.linkViaBridge = (idp) => {
+  // Apple, LinkedIn and GitHub live in Zitadel (not Firebase Auth). Send the
+  // browser through the headless Zitadel bridge, returning to /account.
+  location.href = `https://api.akn.me.uk/auth/bridge/zitadel/start?idp=${encodeURIComponent(idp)}&redirect=${encodeURIComponent('https://id.akn.me.uk/account')}`;
+};
 window.linkProvider = async (id) => {
   const user = auth.currentUser;
   try {

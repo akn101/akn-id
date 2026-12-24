@@ -1149,7 +1149,7 @@ async function sendLinkOTP() {
   const msg = document.getElementById('link-msg');
   
   if (!email || !email.includes('@')) {
-    msg.className = 'msg error';
+    msg.className = 'msg msg-err';
     msg.textContent = 'Please enter a valid email address';
     return;
   }
@@ -1162,6 +1162,7 @@ async function sendLinkOTP() {
   try {
     const res = await fetch(`${API}/auth/otp/send`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, purpose: 'link' }),
     });
@@ -1169,16 +1170,16 @@ async function sendLinkOTP() {
     const data = await res.json();
     
     if (res.ok) {
-      msg.className = 'msg success';
+      msg.className = 'msg msg-ok';
       msg.textContent = '✓ Code sent to ' + email;
       document.getElementById('otp-verify-section').style.display = 'block';
       document.getElementById('link-otp-code').focus();
     } else {
-      msg.className = 'msg error';
+      msg.className = 'msg msg-err';
       msg.textContent = data.error || 'Failed to send code';
     }
   } catch (err) {
-    msg.className = 'msg error';
+    msg.className = 'msg msg-err';
     msg.textContent = 'Error: ' + err.message;
   } finally {
     btn.disabled = false;
@@ -1189,12 +1190,12 @@ async function sendLinkOTP() {
 async function verifyLinkOTP() {
   const email = document.getElementById('link-email-otp').value.trim();
   const otp = document.getElementById('link-otp-code').value.trim();
-  const personId = currentEditPerson?.id;
+  const personId = editPersonId;
   const btn = document.getElementById('btn-verify-otp');
   const msg = document.getElementById('link-msg');
   
   if (!email || !otp || !personId) {
-    msg.className = 'msg error';
+    msg.className = 'msg msg-err';
     msg.textContent = 'Missing required fields';
     return;
   }
@@ -1207,6 +1208,7 @@ async function verifyLinkOTP() {
   try {
     const res = await fetch(`${API}/auth/otp/verify-and-link`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, otp, personId }),
     });
@@ -1214,7 +1216,7 @@ async function verifyLinkOTP() {
     const data = await res.json();
     
     if (res.ok) {
-      msg.className = 'msg success';
+      msg.className = 'msg msg-ok';
       msg.textContent = '✓ Email linked successfully! UID: ' + data.uid;
       
       // Clear inputs
@@ -1223,13 +1225,13 @@ async function verifyLinkOTP() {
       document.getElementById('otp-verify-section').style.display = 'none';
       
       // Refresh person data
-      setTimeout(() => openPersonModal(currentEditPerson), 1000);
+      setTimeout(() => openEdit(editPersonId), 1000);
     } else {
-      msg.className = 'msg error';
+      msg.className = 'msg msg-err';
       msg.textContent = data.error || 'Verification failed';
     }
   } catch (err) {
-    msg.className = 'msg error';
+    msg.className = 'msg msg-err';
     msg.textContent = 'Error: ' + err.message;
   } finally {
     btn.disabled = false;

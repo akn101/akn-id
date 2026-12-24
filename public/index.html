@@ -587,11 +587,10 @@ document.getElementById('btn-verify-signin-otp').addEventListener('click', async
       return;
     }
     
-    // Sign in with custom token
+    // Sign in with custom token (onAuthStateChanged drives handleSignedIn).
     await signInWithCustomToken(auth, tokenData.customToken);
     
     document.getElementById('otp-signin-success').textContent = '✓ Signed in!';
-    setTimeout(() => showView('loading'), 500);
     
   } catch (err) {
     setError('otp-signin-error', 'Error: ' + err.message);
