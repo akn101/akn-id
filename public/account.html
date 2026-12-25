@@ -3,427 +3,625 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>My Account — akn.id</title>
+<title>Account — akn.id</title>
 <link rel="icon" href="https://akn.me.uk/favicon.ico">
-<link rel="stylesheet" href="/akn.css">
+<link rel="preconnect" href="https://api.akn.me.uk" crossorigin>
+<link rel="stylesheet" href="/akn.css?v=2">
 <style>
-/* Page-specific only. Tokens, shell, cards, fields, buttons and badges all come
-   from akn.css, which holds the same values this file used to declare inline. */
-.provider-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--card-border); }
-.provider-row:last-child { border-bottom: none; padding-bottom: 0; }
-.provider-info { display: flex; align-items: center; gap: 10px; font-size: 13px; }
-.provider-dot { width: 8px; height: 8px; border-radius: 50%; }
-.dot-linked { background: #6ee7b7; }
-.dot-unlinked { background: var(--card-border); }
+.account-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+.hero-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--btn-bg);
+  border: 1px solid var(--btn-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--accent-strong);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.hero-meta { flex: 1; min-width: 180px; }
+.hero-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.provider-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--card-border);
+  flex-wrap: wrap;
+}
+.provider-row:first-child { padding-top: 2px; }
+.provider-row:last-child { border-bottom: none; padding-bottom: 2px; }
+.provider-info { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--text); }
+.provider-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dot-linked { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-bg); }
+.dot-unlinked { background: rgba(255, 255, 255, 0.22); }
+.provider-actions { display: flex; align-items: center; gap: 6px; }
+.inline-panel {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--card-border-strong);
+}
+.inline-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.inline-row input { flex: 1; min-width: 160px; }
+.danger-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
 </style>
 </head>
 <body>
-<div class="blob blob-1"></div>
-<div class="blob blob-2"></div>
 
-<div class="topbar">
-  <div class="topbar-left">
-    <a class="wordmark" href="https://akn.me.uk">
-      <img src="https://akn.me.uk/android-chrome-192x192.png" alt="">
-      <span>akn.id</span>
-    </a>
-    <nav class="nav">
-      <a href="/account" aria-current="page">Account</a>
-      <a href="/card">Card</a>
-      <a href="/admin" id="nav-admin" hidden>Admin</a>
-    </nav>
-  </div>
-  <div class="topbar-right">
-    <div id="avatar-wrap"></div>
-    <button class="signout-btn" id="btn-signout">Sign Out</button>
-  </div>
-</div>
-
-<div class="page" id="page" style="display:none">
-  <h1 id="greeting">My Account</h1>
-  <div class="page-sub" id="account-email"></div>
-
-  <!-- Status & Projects -->
-  <div class="section">
-    <div class="section-title">Access</div>
-    <div class="card">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
-        <span id="status-badge" class="badge"></span>
-      </div>
-      <div id="projects-wrap">
-        <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Projects</div>
-        <div id="projects-list"></div>
-      </div>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-left">
+      <a class="wordmark" href="https://akn.me.uk">
+        <img src="https://akn.me.uk/android-chrome-192x192.png" alt="">
+        <span>akn.id</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="/account" aria-current="page">Account</a>
+        <a href="/card">Card</a>
+        <a href="/admin" id="nav-admin" hidden>Admin</a>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <div id="avatar-wrap"></div>
+      <button type="button" class="signout-btn" id="btn-signout">Sign out</button>
     </div>
   </div>
+</header>
 
-  <!-- Profile -->
-  <div class="section">
-    <div class="section-title">Profile</div>
-    <div class="card">
-      <div class="field-row">
-        <div class="field"><label>Display Name</label><input type="text" id="f-name" placeholder="Your name" /></div>
-        <div class="field"><label>Username / Handle</label><input type="text" id="f-handle" placeholder="@handle" /></div>
-      </div>
-      <div class="field"><label>Bio</label><textarea id="f-bio" placeholder="A short bio"></textarea></div>
-      <div class="field-row">
-        <div class="field"><label>Location</label><input type="text" id="f-location" placeholder="City, Country" /></div>
-        <div class="field"><label>Website</label><input type="url" id="f-website" placeholder="https://" /></div>
-      </div>
-      <div class="field-row">
-        <div class="field"><label>Date of Birth</label><input type="date" id="f-dob" /></div>
-        <div class="field"><label>Occupation</label><input type="text" id="f-occupation" placeholder="What do you do?" /></div>
-      </div>
-    </div>
+<main class="page">
+  <div id="skeleton-state">
+    <div class="skeleton skeleton-line w40" style="height:28px"></div>
+    <div class="skeleton skeleton-line w60" style="margin-bottom:28px"></div>
+    <div class="skeleton skeleton-card"></div>
+    <div class="skeleton skeleton-card" style="height:180px"></div>
   </div>
 
-  <!-- Contact -->
-  <div class="section">
-    <div class="section-title">Contact</div>
-    <div class="card">
-      <div class="field"><label>Email</label><input type="email" id="f-email" readonly /></div>
-      <div class="field"><label>Phone</label><input type="tel" id="f-phone" placeholder="+44 7700 000000" /></div>
-    </div>
-  </div>
-
-  <!-- Social -->
-  <div class="section">
-    <div class="section-title">Social</div>
-    <div class="card">
-      <div class="field-row">
-        <div class="field"><label>Twitter / X</label><input type="text" id="f-twitter" placeholder="@username" /></div>
-        <div class="field"><label>Instagram</label><input type="text" id="f-instagram" placeholder="@username" /></div>
-      </div>
-      <div class="field-row">
-        <div class="field"><label>GitHub</label><input type="text" id="f-github" placeholder="username" /></div>
-        <div class="field"><label>LinkedIn</label><input type="text" id="f-linkedin" placeholder="profile URL or handle" /></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Preferences -->
-  <div class="section">
-    <div class="section-title">Preferences</div>
-    <div class="card">
-      <div class="field-row">
-        <div class="field"><label>Language</label>
-          <select id="f-lang">
-            <option value="en">English</option>
-            <option value="ur">Urdu</option>
-            <option value="fr">French</option>
-            <option value="ar">Arabic</option>
-          </select>
+  <div id="content" hidden>
+    <div class="account-hero">
+      <div id="hero-avatar-wrap"></div>
+      <div class="hero-meta">
+        <h1 id="greeting">Account</h1>
+        <div class="page-sub" id="account-email" style="margin-top:2px"></div>
+        <div class="hero-badges">
+          <span id="status-badge" class="badge badge-approved">approved</span>
+          <span id="role-badge" class="badge badge-admin" hidden>admin</span>
         </div>
-        <div class="field"><label>Timezone</label><input type="text" id="f-tz" placeholder="Europe/London" /></div>
       </div>
     </div>
-  </div>
 
-  <div class="save-row">
-    <button class="btn" id="btn-save">Save Changes</button>
-    <span class="save-msg" id="save-msg"></span>
-  </div>
+    <!-- Apps -->
+    <section class="section">
+      <div class="section-head">
+        <div class="section-title">Apps you can access</div>
+        <a href="/card" class="btn btn-sm">My card</a>
+      </div>
+      <div class="app-grid" id="apps-grid"></div>
+    </section>
 
-  <!-- Sign-in methods -->
-  <div class="section" style="margin-top:32px">
-    <div class="section-title">Sign-in Methods</div>
-    <div class="card" id="providers-list"></div>
-    <!-- Invisible reCAPTCHA anchor for phone linking. Firebase requires a real
-         element in the DOM before linkWithPhoneNumber will send an SMS. -->
-    <div id="recaptcha-holder"></div>
-  </div>
+    <!-- Profile -->
+    <section class="section">
+      <div class="section-title">Profile</div>
+      <div id="fb-note" class="banner banner-warn" style="margin-bottom:12px" hidden>
+        <span>You are signed in via your shared session cookie. Sign in directly on <a href="/?redirect=https%3A%2F%2Fid.akn.me.uk%2Faccount" style="color:inherit;text-decoration:underline">akn.id</a> to edit profile fields or link Google/Phone.</span>
+      </div>
+      <div class="card">
+        <div class="field-row">
+          <div class="field"><label for="f-name">Display name</label><input type="text" id="f-name" placeholder="Your name" /></div>
+          <div class="field"><label for="f-handle">Username / handle</label><input type="text" id="f-handle" placeholder="@handle" /></div>
+        </div>
+        <div class="field"><label for="f-bio">Bio</label><textarea id="f-bio" placeholder="A short bio"></textarea></div>
+        <div class="field-row">
+          <div class="field"><label for="f-location">Location</label><input type="text" id="f-location" placeholder="City, Country" /></div>
+          <div class="field"><label for="f-website">Website</label><input type="url" id="f-website" placeholder="https://" /></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="f-dob">Date of birth</label><input type="date" id="f-dob" /></div>
+          <div class="field"><label for="f-occupation">Occupation</label><input type="text" id="f-occupation" placeholder="What you do" /></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="f-email">Email</label><input type="email" id="f-email" readonly /></div>
+          <div class="field"><label for="f-phone">Phone</label><input type="tel" id="f-phone" placeholder="+44 7700 900000" /></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="f-twitter">X / Twitter</label><input type="text" id="f-twitter" placeholder="@username" /></div>
+          <div class="field"><label for="f-instagram">Instagram</label><input type="text" id="f-instagram" placeholder="@username" /></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="f-github">GitHub</label><input type="text" id="f-github" placeholder="username" /></div>
+          <div class="field"><label for="f-linkedin">LinkedIn</label><input type="text" id="f-linkedin" placeholder="profile URL or handle" /></div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="f-lang">Language</label>
+            <select id="f-lang">
+              <option value="en">English</option>
+              <option value="ur">Urdu</option>
+              <option value="fr">French</option>
+              <option value="ar">Arabic</option>
+            </select>
+          </div>
+          <div class="field"><label for="f-tz">Timezone</label><input type="text" id="f-tz" placeholder="Europe/London" /></div>
+        </div>
+        <div class="save-row">
+          <button type="button" class="btn-primary" id="btn-save">Save changes</button>
+          <span class="save-msg" id="save-msg"></span>
+        </div>
+      </div>
+    </section>
 
-  <!-- Danger zone -->
-  <div class="section">
-    <div class="section-title">Account</div>
-    <div class="card" style="display:flex;gap:12px;flex-wrap:wrap">
-      <button class="btn btn-danger" id="btn-delete">Delete Account</button>
-    </div>
-  </div>
-</div>
+    <!-- Sign-in methods -->
+    <section class="section">
+      <div class="section-title">Sign-in methods</div>
+      <div class="card">
+        <div id="providers-list"></div>
 
-<div class="loading" id="loading">Loading…</div>
+        <!-- Inline phone linking (replaces prompt()/alert()) -->
+        <div id="phone-link-panel" class="inline-panel" hidden>
+          <div style="font-size:12.5px;font-weight:500;color:var(--text-secondary);margin-bottom:8px">Link a mobile number</div>
+          <div id="phone-step-1" class="inline-row">
+            <input type="tel" id="link-phone-input" placeholder="+447700900000" autocomplete="tel" />
+            <button type="button" class="btn-primary btn-sm" id="btn-phone-send">Send code</button>
+            <button type="button" class="btn-ghost btn-sm" id="btn-phone-cancel">Cancel</button>
+          </div>
+          <div id="phone-step-2" class="inline-row" style="margin-top:8px" hidden>
+            <input type="text" id="link-phone-code" placeholder="6-digit code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="max-width:160px;font-family:ui-monospace,monospace;text-align:center;letter-spacing:4px" />
+            <button type="button" class="btn-primary btn-sm" id="btn-phone-confirm">Verify &amp; link</button>
+          </div>
+          <div id="phone-link-msg" class="hint" style="color:var(--danger)"></div>
+        </div>
+        <div id="recaptcha-holder"></div>
+      </div>
+    </section>
+
+    <!-- Danger zone -->
+    <section class="section">
+      <div class="section-title">Account</div>
+      <div class="card danger-card">
+        <div>
+          <div style="font-size:13.5px;font-weight:500;color:var(--text)">Delete account</div>
+          <div class="hint" style="margin-top:2px">Permanently removes your Firebase login identity. This cannot be undone.</div>
+        </div>
+        <div id="delete-controls">
+          <button type="button" class="btn-danger" id="btn-delete">Delete account</button>
+        </div>
+        <div id="delete-confirm" style="display:flex;gap:8px;align-items:center" hidden>
+          <span style="font-size:12.5px;color:var(--danger)">Are you sure?</span>
+          <button type="button" class="btn-danger btn-sm" id="btn-delete-yes">Yes, delete</button>
+          <button type="button" class="btn-ghost btn-sm" id="btn-delete-no">Cancel</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="toast-stack" id="toasts" aria-live="polite"></div>
 
 <script type="module">
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
-import {
-  getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, OAuthProvider,
-  linkWithPopup, linkWithRedirect, getRedirectResult, unlink, deleteUser,
-  RecaptchaVerifier, linkWithPhoneNumber,
-} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
-import {
-  getFirestore, doc, getDoc, setDoc, serverTimestamp,
-} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
-
-const app = initializeApp({
+const API = 'https://api.akn.me.uk';
+const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDLWVxNsZveffKUaf07mRlrlouM_gyocmI",
   authDomain: "aknid-me-uk.firebaseapp.com",
   projectId: "aknid-me-uk",
   storageBucket: "aknid-me-uk.firebasestorage.app",
   messagingSenderId: "903162243588",
   appId: "1:903162243588:web:053d5c3a06c0fb23ee6351",
-});
-const auth = getAuth(app);
-const db = getFirestore(app);
+};
 
-// Linking here is what makes one human ONE account. Each provider produces a
-// different Firebase uid, and akn-api's identifier index only merges on an
-// identifier the user has PROVEN control of — so a brand-new sign-in with an
-// unseen phone or LinkedIn account resolves to nobody and would become a second
-// person. Linking from an already-signed-in session attaches the new identifier
-// to the SAME uid, which is the only safe way to converge them.
-const PROVIDERS = [
-  { id: 'google.com', label: 'Google', Provider: GoogleAuthProvider },
-  { id: 'apple.com', label: 'Apple', Provider: null, bridgeIdp: 'apple' },
-  { id: 'linkedin.com', label: 'LinkedIn', Provider: null, bridgeIdp: 'linkedin' },
-  { id: 'github.com', label: 'GitHub', Provider: null, bridgeIdp: 'github' },
-  { id: 'password', label: 'Email / Password', Provider: null },
-  // Phone cannot use linkWithPopup — it needs a reCAPTCHA and an SMS round trip,
-  // so it has its own handler below rather than a Provider constructor.
-  { id: 'phone', label: 'Phone Number', Provider: null, link: 'phone' },
+const APPS = [
+  { key: 'nextcloud', name: 'Nextcloud', url: 'https://cloud.akn.me.uk', host: 'cloud.akn.me.uk', icon: '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>' },
+  { key: 'music', name: 'Music', url: 'https://cloud.akn.me.uk/music/', host: 'cloud.akn.me.uk/music', icon: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>' },
+  { key: 'colocate', name: 'Dawarich', url: 'https://colocate.akn.me.uk', host: 'colocate.akn.me.uk', icon: '<path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>' },
+  { key: 'pico', name: 'Photos', url: 'https://pico.akn.me.uk', host: 'pico.akn.me.uk', icon: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>' },
+  { key: 'letters', name: 'Letters', url: 'https://letters.akn.me.uk', host: 'letters.akn.me.uk', icon: '<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>' },
+  { key: 'aria', name: 'Bonds', url: 'https://prm.akn.me.uk', host: 'prm.akn.me.uk', icon: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' },
+  { key: 'pbx', name: 'PBX', url: 'https://pbx.akn.me.uk', host: 'pbx.akn.me.uk', icon: '<path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 8.81 19.79 19.79 0 01.01 2.18 2 2 0 012 .01h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 7.91a16 16 0 006.18 6.18l1.27-.83a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/>' },
+  { key: 'startpage', name: 'Startpage', url: 'https://startpage.akn.me.uk', host: 'startpage.akn.me.uk', icon: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>' },
+  { key: 'thoughts', name: 'Thoughts', url: 'https://thoughts.akn.me.uk', host: 'thoughts.akn.me.uk', icon: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' },
 ];
 
-// Collect the outcome of a linkWithRedirect before anything else renders.
-// Without this the user comes back from the provider to a page that silently
-// looks unchanged, whether the link succeeded or failed.
-getRedirectResult(auth).catch(e => {
-  if (!e?.code) return;
-  alert(e.code === 'auth/credential-already-in-use'
-    ? 'That account is already linked to a different akn ID account.'
-    : e.code === 'auth/operation-not-allowed'
-      ? 'That provider is not configured yet — add its client ID and secret to Firebase Authentication first.'
-      : e.message);
-});
+const PROVIDERS = [
+  { id: 'google.com', label: 'Google', kind: 'google' },
+  { id: 'apple.com', label: 'Apple', bridgeIdp: 'apple' },
+  { id: 'linkedin.com', label: 'LinkedIn', bridgeIdp: 'linkedin' },
+  { id: 'github.com', label: 'GitHub', bridgeIdp: 'github' },
+  { id: 'phone', label: 'Phone number', kind: 'phone' },
+  { id: 'password', label: 'Email / password', kind: 'readonly' },
+];
 
+const $ = id => document.getElementById(id);
 function escHtml(s) {
   return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
+function toast(msg, kind = 'ok') {
+  const el = document.createElement('div');
+  el.className = `toast ${kind}`;
+  el.textContent = msg;
+  $('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+function setField(id, val) { const el = $(id); if (el) el.value = val || ''; }
 
-onAuthStateChanged(auth, async user => {
-  if (!user) { location.href = '/'; return; }
-  document.getElementById('loading').style.display = 'none';
-  document.getElementById('page').style.display = '';
+let fbCtx = null;
+async function loadFirebase() {
+  if (!fbCtx) {
+    const [appMod, authMod, fsMod] = await Promise.all([
+      import('https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js'),
+      import('https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js'),
+      import('https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js'),
+    ]);
+    const app = appMod.initializeApp(FIREBASE_CONFIG);
+    fbCtx = {
+      auth: authMod.getAuth(app),
+      db: fsMod.getFirestore(app),
+      authMod,
+      fsMod,
+    };
+  }
+  return fbCtx;
+}
 
-  // Avatar
-  const avatarWrap = document.getElementById('avatar-wrap');
-  if (user.photoURL && /^https?:\/\//i.test(user.photoURL)) {
-    avatarWrap.innerHTML = `<img class="avatar" src="${escHtml(user.photoURL)}" alt="">`;
+function renderAvatars(name, email, photoURL) {
+  const initial = (name || email || '?')[0].toUpperCase();
+  if (photoURL && /^https?:\/\//i.test(photoURL)) {
+    $('avatar-wrap').innerHTML = `<img class="avatar" src="${escHtml(photoURL)}" alt="">`;
+    $('hero-avatar-wrap').innerHTML = `<img class="hero-avatar" src="${escHtml(photoURL)}" alt="">`;
   } else {
-    const initial = (user.displayName || user.email || '?')[0].toUpperCase();
-    avatarWrap.innerHTML = `<div class="avatar-placeholder">${escHtml(initial)}</div>`;
+    $('avatar-wrap').innerHTML = `<div class="avatar-placeholder">${escHtml(initial)}</div>`;
+    $('hero-avatar-wrap').innerHTML = `<div class="hero-avatar">${escHtml(initial)}</div>`;
   }
+}
 
-  // Profile fields still live in users/{uid}; access does NOT.
-  //
-  // Status, role and projects belong to the PERSON, and a person is reached
-  // through identities/ or the verified identifier index — not through a
-  // per-uid document. Reading them from users/{uid} showed "pending / no
-  // projects" for every sign-in method whose uid is not a plain Firebase
-  // provider uid (Zitadel, Steam, email OTP), even for an approved admin.
-  // Same bug the login page had.
-  const snap = await getDoc(doc(db, 'users', user.uid));
-  const data = snap.exists() ? snap.data() : {};
+function renderApps(session) {
+  const isAdmin = session.role === 'admin' || session.projects?.includes('*');
+  const allowed = APPS.filter(a => isAdmin || session.projects?.includes('*') || session.projects?.includes(a.key));
+  $('apps-grid').innerHTML = allowed.length
+    ? allowed.map(a => `
+        <a class="app-tile" href="${escHtml(a.url)}">
+          <span class="app-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${a.icon}</svg></span>
+          <span class="app-tile-meta">
+            <span class="app-tile-name">${escHtml(a.name)}</span>
+            <span class="app-tile-host">${escHtml(a.host)}</span>
+          </span>
+        </a>`).join('')
+    : '<div class="empty" style="grid-column:1/-1;padding:18px 0">No apps assigned yet.</div>';
+}
 
-  try {
-    const idToken = await user.getIdToken();
-    const res = await fetch('https://api.akn.me.uk/auth/verify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ idToken, project: 'halcyon' }),
-    });
-    if (res.ok) {
-      const v = await res.json();
-      data.status = v.approved ? 'approved' : (v.reason || 'pending');
-      data.projects = v.projects ?? data.projects;
-      data.role = v.role ?? data.role;
-      if (v.name && !data.displayName) data.displayName = v.name;
-      if (v.email) data.email = v.email;
+function renderProviders(linkedIds, canEditFirebase) {
+  const list = $('providers-list');
+  list.innerHTML = PROVIDERS.map(p => {
+    const isLinked = linkedIds.includes(p.id);
+    let action = `<span style="font-size:12px;color:var(--text-muted)">${isLinked ? 'Connected' : '—'}</span>`;
+    if (p.bridgeIdp) {
+      action = `<button type="button" class="btn btn-sm" data-bridge="${escHtml(p.bridgeIdp)}">${isLinked ? 'Reconnect' : 'Link'}</button>`;
+    } else if (p.kind === 'google' && canEditFirebase) {
+      action = isLinked && linkedIds.length > 1
+        ? `<button type="button" class="btn-danger btn-sm" data-unlink="google.com">Unlink</button>`
+        : !isLinked
+          ? `<button type="button" class="btn btn-sm" data-link="google.com">Link</button>`
+          : `<span style="font-size:12px;color:var(--ok)">Connected</span>`;
+    } else if (p.kind === 'phone' && canEditFirebase) {
+      action = isLinked
+        ? `<span style="font-size:12px;color:var(--ok)">Connected</span>`
+        : `<button type="button" class="btn btn-sm" data-link="phone">Link</button>`;
     }
-  } catch { /* fall back to whatever users/{uid} had */ }
+    return `
+      <div class="provider-row">
+        <div class="provider-info">
+          <span class="provider-dot ${isLinked ? 'dot-linked' : 'dot-unlinked'}"></span>
+          <span>${escHtml(p.label)}</span>
+        </div>
+        <div class="provider-actions">${action}</div>
+      </div>`;
+  }).join('');
+}
 
-  // Header
-  document.getElementById('greeting').textContent = data.displayName || user.displayName || 'My Account';
-  document.getElementById('account-email').textContent = user.email || user.phoneNumber || '';
-
-  // Status badge
-  const badge = document.getElementById('status-badge');
-  badge.textContent = data.status || 'pending';
-  badge.className = `badge badge-${data.status === 'approved' ? 'approved' : 'pending'}`;
-
-  // Admin link. It lives in the nav now rather than inline beside the status
-  // badge, so it sits in the same place on every page instead of only this one.
-  if (data.role === 'admin') {
-    document.getElementById('nav-admin').hidden = false;
-  }
-
-  // Projects
-  const projects = data.projects || [];
-  const pl = document.getElementById('projects-list');
-  pl.innerHTML = projects.length
-    ? projects.map(p => `<span class="project-chip">${escHtml(p)}</span>`).join('')
-    : '<span style="font-size:12px;color:var(--text-muted)">No projects assigned</span>';
-
-  // Fill form
-  const f = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
-  f('f-name', data.displayName || user.displayName);
-  f('f-handle', data.handle);
-  f('f-bio', data.bio);
-  f('f-location', data.location);
-  f('f-website', data.website);
-  f('f-dob', data.dob);
-  f('f-occupation', data.occupation);
-  f('f-email', user.email);
-  f('f-phone', user.phoneNumber || data.phone);
-  f('f-twitter', data.social?.twitter);
-  f('f-instagram', data.social?.instagram);
-  f('f-github', data.social?.github);
-  f('f-linkedin', data.social?.linkedin);
-  f('f-lang', data.preferences?.language || 'en');
-  f('f-tz', data.preferences?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone);
-
-  // Providers
-  const linked = user.providerData.map(p => p.providerId);
-  const pl2 = document.getElementById('providers-list');
-  pl2.innerHTML = PROVIDERS.map(p => `
-    <div class="provider-row">
-      <div class="provider-info">
-        <span class="provider-dot ${linked.includes(p.id) ? 'dot-linked' : 'dot-unlinked'}"></span>
-        ${p.label}
-      </div>
-      ${p.bridgeIdp
-        ? `<button class="btn" onclick="linkViaBridge('${p.bridgeIdp}')">${linked.includes(p.id) ? 'Reconnect' : 'Link'}</button>`
-        : (p.Provider || p.link === 'phone') && !linked.includes(p.id)
-          ? `<button class="btn" onclick="${p.link === 'phone' ? 'linkPhone()' : `linkProvider('${p.id}')`}">Link</button>`
-          : linked.includes(p.id) && linked.length > 1 && p.Provider
-            ? `<button class="btn btn-danger" onclick="unlinkProvider('${p.id}')">Unlink</button>`
-            : `<span style="font-size:12px;color:var(--text-muted)">${linked.includes(p.id) ? 'Active' : '—'}</span>`
-      }
-    </div>
-  `).join('');
-
-  // Save listener registered once below (outside onAuthStateChanged).
-});
-
-document.getElementById('btn-save').addEventListener('click', async () => {
-  const user = auth.currentUser;
-  if (!user) return;
-  const btn = document.getElementById('btn-save');
-  const msg = document.getElementById('save-msg');
-  btn.disabled = true; msg.textContent = ''; msg.style.color = '';
-  const g = id => document.getElementById(id).value.trim();
-  try {
-    await setDoc(doc(db, 'users', user.uid), {
-      displayName: g('f-name') || null,
-      handle: g('f-handle') || null,
-      bio: g('f-bio') || null,
-      location: g('f-location') || null,
-      website: g('f-website') || null,
-      dob: g('f-dob') || null,
-      occupation: g('f-occupation') || null,
-      phone: g('f-phone') || null,
-      social: {
-        twitter: g('f-twitter') || null,
-        instagram: g('f-instagram') || null,
-        github: g('f-github') || null,
-        linkedin: g('f-linkedin') || null,
-      },
-      preferences: {
-        language: g('f-lang') || 'en',
-        timezone: g('f-tz') || null,
-      },
-      updatedAt: serverTimestamp(),
-    }, { merge: true });
-    msg.textContent = 'Saved';
-    setTimeout(() => msg.textContent = '', 3000);
-  } catch (e) { msg.textContent = 'Error saving'; msg.style.color = '#fca5a5'; }
-  btn.disabled = false;
-});
-
-window.linkViaBridge = (idp) => {
-  // Apple, LinkedIn and GitHub live in Zitadel (not Firebase Auth). Send the
-  // browser through the headless Zitadel bridge, returning to /account.
-  location.href = `https://api.akn.me.uk/auth/bridge/zitadel/start?idp=${encodeURIComponent(idp)}&redirect=${encodeURIComponent('https://id.akn.me.uk/account')}`;
-};
-window.linkProvider = async (id) => {
-  const user = auth.currentUser;
-  try {
-    const p = id === 'google.com' ? new GoogleAuthProvider() : new OAuthProvider(id);
-    try {
-      await linkWithPopup(user, p);
-    } catch (e) {
-      // Popups are blocked by default in several browsers and in embedded
-      // webviews, and iOS Safari closes them unpredictably. Redirect always
-      // works; it just costs a page load. Fall back rather than dead-ending.
-      if (['auth/popup-blocked', 'auth/popup-closed-by-user', 'auth/cancelled-popup-request',
-           'auth/operation-not-supported-in-this-environment'].includes(e.code)) {
-        await linkWithRedirect(user, p);
-        return; // navigating away; the result is picked up on return
-      }
-      throw e;
-    }
-    location.reload();
-  } catch (e) {
-    // operation-not-allowed means the provider exists in Firebase but has no
-    // credentials yet — worth saying plainly instead of showing the raw SDK text.
-    alert(e.code === 'auth/operation-not-allowed'
-      ? `${id} is not configured yet — add its client ID and secret to Firebase Authentication first.`
-      : e.code === 'auth/credential-already-in-use'
-        ? `That ${id} account is already linked to a different akn ID account.`
-        : e.message);
-  }
-};
-// Phone linking: reCAPTCHA -> SMS -> code. linkWithPhoneNumber attaches the
-// number to the CURRENT uid rather than creating a new user, which is the whole
-// point — afterwards, signing in by phone resolves to this same person.
+let currentFbUser = null;
 let recaptcha = null;
-window.linkPhone = async () => {
-  const user = auth.currentUser;
-  const number = (prompt('Mobile number in full international format, e.g. +447700900000') || '').trim();
-  if (!number) return;
-  if (!/^\+[1-9]\d{6,14}$/.test(number)) {
-    alert('That is not a valid E.164 number. It must start with + and the country code.');
+let phoneConfirmation = null;
+
+async function init() {
+  // Fast path: authenticate immediately via __session cookie
+  let session = null;
+  try {
+    const res = await fetch(`${API}/auth/session/refresh`, { method: 'POST', credentials: 'include' });
+    if (res.ok) session = await res.json();
+  } catch {
+    toast('Could not reach api.akn.me.uk — please refresh.', 'err');
     return;
   }
+  if (!session?.authenticated) {
+    location.replace(`/?redirect=${encodeURIComponent('https://id.akn.me.uk/account')}`);
+    return;
+  }
+
+  const isAdmin = session.role === 'admin' || session.projects?.includes('*');
+  $('nav-admin').hidden = !isAdmin;
+  $('role-badge').hidden = !isAdmin;
+  $('greeting').textContent = session.name || 'Account';
+  $('account-email').textContent = session.email || '';
+  const badge = $('status-badge');
+  badge.textContent = session.status || 'approved';
+  badge.className = `badge badge-${session.status === 'approved' ? 'approved' : 'pending'}`;
+  renderAvatars(session.name, session.email, null);
+  renderApps(session);
+  setField('f-name', session.name);
+  setField('f-email', session.email);
+  setField('f-tz', Intl.DateTimeFormat().resolvedOptions().timeZone);
+  renderProviders([], false);
+
+  $('skeleton-state').hidden = true;
+  $('content').hidden = false;
+
+  // Hydrate Firebase profile fields & provider linking in the background
   try {
-    // One verifier per page: re-creating it on a second attempt throws
-    // "reCAPTCHA has already been rendered in this element".
+    const fb = await loadFirebase();
+    fb.authMod.getRedirectResult(fb.auth).catch(e => {
+      if (!e?.code) return;
+      toast(
+        e.code === 'auth/credential-already-in-use'
+          ? 'That account is already linked to another akn.id user.'
+          : e.message,
+        'err'
+      );
+    });
+
+    await new Promise(resolve => {
+      const timer = setTimeout(resolve, 2500);
+      const unsub = fb.authMod.onAuthStateChanged(fb.auth, user => {
+        clearTimeout(timer);
+        unsub();
+        currentFbUser = user || null;
+        resolve();
+      });
+    });
+
+    if (!currentFbUser) {
+      $('fb-note').hidden = false;
+      $('btn-save').disabled = true;
+      $('btn-delete').disabled = true;
+      return;
+    }
+
+    renderAvatars(session.name || currentFbUser.displayName, session.email || currentFbUser.email, currentFbUser.photoURL);
+    const linked = currentFbUser.providerData.map(p => p.providerId);
+    renderProviders(linked, true);
+
+    const snap = await fb.fsMod.getDoc(fb.fsMod.doc(fb.db, 'users', currentFbUser.uid));
+    const data = snap.exists() ? snap.data() : {};
+    setField('f-name', data.displayName || session.name || currentFbUser.displayName);
+    setField('f-handle', data.handle);
+    setField('f-bio', data.bio);
+    setField('f-location', data.location);
+    setField('f-website', data.website);
+    setField('f-dob', data.dob);
+    setField('f-occupation', data.occupation);
+    setField('f-email', currentFbUser.email || session.email);
+    setField('f-phone', currentFbUser.phoneNumber || data.phone);
+    setField('f-twitter', data.social?.twitter);
+    setField('f-instagram', data.social?.instagram);
+    setField('f-github', data.social?.github);
+    setField('f-linkedin', data.social?.linkedin);
+    setField('f-lang', data.preferences?.language || 'en');
+    setField('f-tz', data.preferences?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone);
+  } catch {
+    $('fb-note').hidden = false;
+    $('btn-save').disabled = true;
+  }
+}
+
+// Delegated provider actions (no inline onclick)
+$('providers-list').addEventListener('click', async e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  if (btn.dataset.bridge) {
+    location.href = `${API}/auth/bridge/zitadel/start?idp=${encodeURIComponent(btn.dataset.bridge)}&redirect=${encodeURIComponent('https://id.akn.me.uk/account')}`;
+    return;
+  }
+  if (btn.dataset.link === 'phone') {
+    $('phone-link-panel').hidden = false;
+    $('phone-link-msg').textContent = '';
+    $('link-phone-input').focus();
+    return;
+  }
+  if (btn.dataset.link === 'google.com' && currentFbUser) {
+    btn.disabled = true;
+    try {
+      const fb = await loadFirebase();
+      const provider = new fb.authMod.GoogleAuthProvider();
+      try {
+        await fb.authMod.linkWithPopup(currentFbUser, provider);
+      } catch (err) {
+        if (['auth/popup-blocked', 'auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(err.code)) {
+          await fb.authMod.linkWithRedirect(currentFbUser, provider);
+          return;
+        }
+        throw err;
+      }
+      toast('Google account linked.');
+      renderProviders(currentFbUser.providerData.map(p => p.providerId), true);
+    } catch (err) {
+      toast(err.code === 'auth/credential-already-in-use' ? 'That Google account is already linked elsewhere.' : err.message, 'err');
+    } finally { btn.disabled = false; }
+    return;
+  }
+  if (btn.dataset.unlink && currentFbUser) {
+    // Two-step inline confirm
+    if (btn.dataset.armed !== '1') {
+      btn.dataset.armed = '1';
+      btn.textContent = 'Confirm unlink';
+      setTimeout(() => { if (btn.dataset.armed === '1') { btn.dataset.armed = ''; btn.textContent = 'Unlink'; } }, 4000);
+      return;
+    }
+    btn.disabled = true;
+    try {
+      const fb = await loadFirebase();
+      await fb.authMod.unlink(currentFbUser, btn.dataset.unlink);
+      toast('Provider unlinked.');
+      renderProviders(currentFbUser.providerData.map(p => p.providerId), true);
+    } catch (err) {
+      toast(err.message, 'err');
+      btn.disabled = false;
+    }
+  }
+});
+
+// Inline phone linking
+$('btn-phone-cancel').addEventListener('click', () => {
+  $('phone-link-panel').hidden = true;
+  $('phone-step-2').hidden = true;
+  $('phone-link-msg').textContent = '';
+});
+$('btn-phone-send').addEventListener('click', async () => {
+  if (!currentFbUser) return;
+  const num = $('link-phone-input').value.trim();
+  const msg = $('phone-link-msg');
+  msg.textContent = '';
+  if (!/^\+[1-9]\d{6,14}$/.test(num)) {
+    msg.textContent = 'Use E.164 format, e.g. +447700900000.';
+    return;
+  }
+  const btn = $('btn-phone-send');
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+  try {
+    const fb = await loadFirebase();
     if (!recaptcha) {
-      recaptcha = new RecaptchaVerifier(auth, 'recaptcha-holder', { size: 'invisible' });
+      recaptcha = new fb.authMod.RecaptchaVerifier(fb.auth, 'recaptcha-holder', { size: 'invisible' });
       await recaptcha.render();
     }
-    const confirmation = await linkWithPhoneNumber(user, number, recaptcha);
-    const code = (prompt(`Enter the 6-digit code sent to ${number}`) || '').trim();
-    if (!code) return;
-    await confirmation.confirm(code);
-    location.reload();
-  } catch (e) {
-    // A failed attempt leaves the verifier in a state that rejects the next one.
+    phoneConfirmation = await fb.authMod.linkWithPhoneNumber(currentFbUser, num, recaptcha);
+    $('phone-step-2').hidden = false;
+    $('link-phone-code').focus();
+    toast(`Code sent to ${num}.`);
+  } catch (err) {
     try { recaptcha?.clear(); } catch {}
     recaptcha = null;
-    alert(e.code === 'auth/credential-already-in-use'
-      ? 'That number is already linked to a different akn ID account.'
-      : e.message);
+    msg.textContent = err.code === 'auth/credential-already-in-use' ? 'That number is already linked elsewhere.' : err.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Send code';
   }
-};
-window.unlinkProvider = async (id) => {
-  if (!confirm(`Unlink ${id}?`)) return;
-  try { await unlink(auth.currentUser, id); location.reload(); }
-  catch (e) { alert(e.message); }
-};
+});
+$('btn-phone-confirm').addEventListener('click', async () => {
+  const code = $('link-phone-code').value.trim();
+  const msg = $('phone-link-msg');
+  if (!phoneConfirmation || !/^\d{6}$/.test(code)) {
+    msg.textContent = 'Enter the 6-digit SMS code.';
+    return;
+  }
+  const btn = $('btn-phone-confirm');
+  btn.disabled = true;
+  try {
+    await phoneConfirmation.confirm(code);
+    $('phone-link-panel').hidden = true;
+    $('phone-step-2').hidden = true;
+    toast('Phone number linked.');
+    renderProviders(currentFbUser.providerData.map(p => p.providerId), true);
+    setField('f-phone', currentFbUser.phoneNumber);
+  } catch (err) {
+    msg.textContent = err.code === 'auth/invalid-verification-code' ? 'Incorrect code.' : err.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
 
-document.getElementById('btn-signout').addEventListener('click', async () => {
-  await Promise.allSettled([
-    fetch('https://api.akn.me.uk/auth/logout', { method: 'POST', credentials: 'include' }),
-    signOut(auth),
-  ]);
+// Save profile (single listener)
+$('btn-save').addEventListener('click', async () => {
+  if (!currentFbUser || !fbCtx) return;
+  const btn = $('btn-save');
+  const msg = $('save-msg');
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+  msg.textContent = '';
+  msg.className = 'save-msg';
+  const g = id => $(id).value.trim() || null;
+  try {
+    await fbCtx.fsMod.setDoc(fbCtx.fsMod.doc(fbCtx.db, 'users', currentFbUser.uid), {
+      displayName: g('f-name'),
+      handle: g('f-handle'),
+      bio: g('f-bio'),
+      location: g('f-location'),
+      website: g('f-website'),
+      dob: g('f-dob'),
+      occupation: g('f-occupation'),
+      phone: g('f-phone'),
+      social: {
+        twitter: g('f-twitter'),
+        instagram: g('f-instagram'),
+        github: g('f-github'),
+        linkedin: g('f-linkedin'),
+      },
+      preferences: {
+        language: $('f-lang').value || 'en',
+        timezone: g('f-tz'),
+      },
+      updatedAt: fbCtx.fsMod.serverTimestamp(),
+    }, { merge: true });
+    $('greeting').textContent = g('f-name') || 'Account';
+    msg.textContent = 'Changes saved.';
+    toast('Profile saved.');
+    setTimeout(() => { if (msg.textContent === 'Changes saved.') msg.textContent = ''; }, 3000);
+  } catch {
+    msg.textContent = 'Could not save changes.';
+    msg.className = 'save-msg error';
+    toast('Error saving profile.', 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save changes';
+  }
+});
+
+// Inline delete confirm
+$('btn-delete').addEventListener('click', () => {
+  $('delete-controls').hidden = true;
+  $('delete-confirm').hidden = false;
+});
+$('btn-delete-no').addEventListener('click', () => {
+  $('delete-confirm').hidden = true;
+  $('delete-controls').hidden = false;
+});
+$('btn-delete-yes').addEventListener('click', async () => {
+  if (!currentFbUser || !fbCtx) return;
+  try {
+    await fbCtx.authMod.deleteUser(currentFbUser);
+    await fetch(`${API}/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
+    location.href = '/?signed_out=1';
+  } catch (err) {
+    toast('Re-authenticate and try again: ' + err.message, 'err');
+    $('delete-confirm').hidden = true;
+    $('delete-controls').hidden = false;
+  }
+});
+
+// Sign out
+$('btn-signout').addEventListener('click', async () => {
+  const jobs = [fetch(`${API}/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {})];
+  if (fbCtx?.auth) jobs.push(fbCtx.authMod.signOut(fbCtx.auth).catch(() => {}));
+  await Promise.allSettled(jobs);
   location.href = '/?signed_out=1';
 });
-document.getElementById('btn-delete').addEventListener('click', async () => {
-  if (!confirm('Permanently delete your account? This cannot be undone.')) return;
-  try { await deleteUser(auth.currentUser); location.href = '/'; }
-  catch (e) { alert('Re-authenticate and try again: ' + e.message); }
-});
+
+init();
 </script>
 </body>
 </html>

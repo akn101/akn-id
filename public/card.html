@@ -5,109 +5,267 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My Card — akn.id</title>
 <link rel="icon" href="https://akn.me.uk/favicon.ico">
-<link rel="stylesheet" href="/akn.css">
+<link rel="preconnect" href="https://api.akn.me.uk" crossorigin>
+<link rel="stylesheet" href="/akn.css?v=2">
 <style>
-/* Page-specific only. Everything else comes from akn.css. */
-.intro { font-size: 12px; color: var(--text-muted); line-height: 1.6; margin-bottom: 16px; }
-.empty { text-align: center; padding: 8px 0 4px; }
-.empty p { font-size: 13px; color: var(--text-muted); line-height: 1.6; margin-bottom: 18px; }
-.denied { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+.empty-card {
+  padding: 36px 28px;
+  text-align: left;
+  display: grid;
+  gap: 20px;
+}
+.empty-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.empty-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--btn-bg);
+  border: 1px solid var(--btn-border);
+  color: var(--accent-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.empty-title { font-size: 1.12rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.empty-desc { font-size: 13.5px; color: var(--text-secondary); line-height: 1.55; max-width: 540px; }
+.feature-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 540px) {
+  .empty-card { padding: 24px 18px; }
+  .feature-grid { grid-template-columns: 1fr; }
+}
+.feature-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.028);
+  border: 1px solid var(--card-border);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.feature-item svg { width: 15px; height: 15px; color: var(--accent-strong); flex-shrink: 0; }
+.empty-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.preview-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 22px;
+  background: linear-gradient(135deg, rgba(167, 139, 250, 0.09), rgba(255, 255, 255, 0.02));
+  border: 1px solid var(--card-border-strong);
+  border-radius: var(--radius-lg);
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+.preview-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--btn-bg);
+  border: 1px solid var(--btn-border);
+  color: var(--accent-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.preview-meta { flex: 1; min-width: 180px; }
+.preview-name { font-size: 1.1rem; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.preview-sub { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+.preview-stats {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.lock-icon { width: 14px; height: 14px; color: var(--text-muted); flex-shrink: 0; }
 </style>
 </head>
 <body>
-<div class="blob blob-1"></div>
-<div class="blob blob-2"></div>
 
-<div class="topbar">
-  <div class="topbar-left">
-    <a class="wordmark" href="https://akn.me.uk">
-      <img src="https://akn.me.uk/android-chrome-192x192.png" alt="">
-      <span>akn.id</span>
-    </a>
-    <nav class="nav">
-      <a href="/account">Account</a>
-      <a href="/card" aria-current="page">Card</a>
-      <a href="/admin" id="nav-admin" hidden>Admin</a>
-    </nav>
-  </div>
-  <div class="topbar-right">
-    <button class="signout-btn" id="btn-signout">Sign Out</button>
-  </div>
-</div>
-
-<div class="page" id="page" hidden>
-  <h1>My Card</h1>
-  <div class="page-sub" id="sub"></div>
-
-  <!-- No card yet -->
-  <div class="section" id="empty-section" hidden>
-    <div class="card empty">
-      <p id="empty-msg"></p>
-      <button class="btn" id="btn-create">Create my card</button>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-left">
+      <a class="wordmark" href="https://akn.me.uk">
+        <img src="https://akn.me.uk/android-chrome-192x192.png" alt="">
+        <span>akn.id</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="/account">Account</a>
+        <a href="/card" aria-current="page">Card</a>
+        <a href="/admin" id="nav-admin" hidden>Admin</a>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <div id="avatar-wrap"></div>
+      <button type="button" class="signout-btn" id="btn-signout">Sign out</button>
     </div>
   </div>
+</header>
 
-  <!-- Not allowed -->
-  <div class="section" id="denied-section" hidden>
-    <div class="card"><div class="denied" id="denied-msg"></div></div>
+<main class="page">
+  <div class="page-header">
+    <div>
+      <h1>My Card</h1>
+      <div class="page-sub" id="sub">Your entry in the directory.</div>
+    </div>
+    <span class="badge badge-off" id="card-state-badge" hidden>Not created</span>
   </div>
 
-  <!-- The card -->
+  <!-- Skeleton -->
+  <div id="skeleton-state">
+    <div class="skeleton skeleton-card" style="height:220px"></div>
+  </div>
+
+  <!-- Error banner -->
+  <div id="error-banner" class="banner banner-err" style="margin-bottom:20px" hidden></div>
+
+  <!-- Empty state (can create) -->
+  <section id="empty-section" hidden>
+    <div class="card empty-card">
+      <div class="empty-top">
+        <div class="empty-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8.5" cy="11.5" r="2"/><path d="M14 10h4"/><path d="M14 14h3"/><path d="M5.5 16c.8-1.4 2-2 3-2s2.2.6 3 2"/></svg>
+        </div>
+        <div>
+          <div class="empty-title">Create your directory card</div>
+          <p class="empty-desc">You don't have a card yet. Creating one adds you to the Bonds directory so approved members can find and reach you. You can edit or clear fields at any time.</p>
+        </div>
+      </div>
+
+      <div class="feature-grid">
+        <div class="feature-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Full name &amp; nickname</span>
+        </div>
+        <div class="feature-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Verified email (locked)</span>
+        </div>
+        <div class="feature-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 8.81 19.79 19.79 0 01.01 2.18 2 2 0 012 .01h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 7.91a16 16 0 006.18 6.18l1.27-.83a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+          <span>Phone number</span>
+        </div>
+        <div class="feature-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <span>LinkedIn &amp; Instagram</span>
+        </div>
+      </div>
+
+      <div class="empty-actions">
+        <button type="button" class="btn-primary btn-lg" id="btn-create">Create my card</button>
+        <span class="hint" style="margin:0">Only you and an admin can edit your entry.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Not allowed -->
+  <section id="denied-section" hidden>
+    <div class="card">
+      <div class="empty-title" style="margin-bottom:6px">Self-service card unavailable</div>
+      <div id="denied-msg" style="font-size:13.5px;color:var(--text-secondary);line-height:1.55"></div>
+    </div>
+  </section>
+
+  <!-- Populated card -->
   <div id="card-form" hidden>
-    <div class="section">
+    <div class="preview-card">
+      <div class="preview-avatar" id="pv-avatar">?</div>
+      <div class="preview-meta">
+        <div class="preview-name">
+          <span id="pv-name">Unnamed</span>
+          <span class="badge badge-admin" id="pv-nick" hidden></span>
+        </div>
+        <div class="preview-sub" id="pv-email">—</div>
+      </div>
+      <div class="preview-stats" id="pv-channels"></div>
+    </div>
+
+    <section class="section">
       <div class="section-title">Name</div>
       <div class="card">
         <div class="field-row">
-          <div class="field"><label>First name</label><input type="text" id="f-first_name" /></div>
-          <div class="field"><label>Last name</label><input type="text" id="f-last_name" /></div>
+          <div class="field"><label for="f-first_name">First name</label><input type="text" id="f-first_name" placeholder="First name" /></div>
+          <div class="field"><label for="f-last_name">Last name</label><input type="text" id="f-last_name" placeholder="Last name" /></div>
         </div>
         <div class="field-row">
-          <div class="field"><label>Middle name</label><input type="text" id="f-middle_name" /></div>
-          <div class="field"><label>Nickname</label><input type="text" id="f-nickname" placeholder="What people call you" /></div>
+          <div class="field"><label for="f-middle_name">Middle name</label><input type="text" id="f-middle_name" placeholder="Optional" /></div>
+          <div class="field"><label for="f-nickname">Nickname</label><input type="text" id="f-nickname" placeholder="What people call you" /></div>
         </div>
         <div class="field-row">
-          <div class="field"><label>Prefix</label><input type="text" id="f-prefix" placeholder="Dr, Mx…" /></div>
-          <div class="field"><label>Suffix</label><input type="text" id="f-suffix" placeholder="Jr, PhD…" /></div>
+          <div class="field"><label for="f-prefix">Prefix</label><input type="text" id="f-prefix" placeholder="Dr, Mx…" /></div>
+          <div class="field"><label for="f-suffix">Suffix</label><input type="text" id="f-suffix" placeholder="Jr, PhD…" /></div>
         </div>
       </div>
-    </div>
+    </section>
 
-    <div class="section">
+    <section class="section">
       <div class="section-title">How to reach you</div>
       <div class="card">
         <div class="field">
           <label>Email</label>
-          <div class="readonly-box" id="v-email">—</div>
-          <div class="hint">
-            This is the address your akn ID account is matched on, so it is changed
-            by an admin rather than here — if two people could claim the same
-            address, sign-ins would start resolving to the wrong person.
+          <div class="readonly-box">
+            <span id="v-email">—</span>
+            <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Locked"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           </div>
+          <div class="hint">Matched to your akn.id account, so only an admin can change this address.</div>
         </div>
-        <div class="field"><label>Phone</label><input type="tel" id="c-phone" placeholder="+44 7700 000000" /></div>
+        <div class="field"><label for="c-phone">Phone</label><input type="tel" id="c-phone" placeholder="+44 7700 900000" /></div>
         <div class="field-row">
-          <div class="field"><label>LinkedIn</label><input type="text" id="c-linkedin" placeholder="profile URL or handle" /></div>
-          <div class="field"><label>Instagram</label><input type="text" id="c-instagram" placeholder="@username" /></div>
+          <div class="field"><label for="c-linkedin">LinkedIn</label><input type="text" id="c-linkedin" placeholder="profile URL or handle" /></div>
+          <div class="field"><label for="c-instagram">Instagram</label><input type="text" id="c-instagram" placeholder="@username" /></div>
         </div>
-        <div class="hint" id="extra-hint" hidden></div>
+        <div id="extra-hint" class="banner" style="margin-top:12px" hidden></div>
       </div>
-    </div>
+    </section>
 
     <div class="save-row">
-      <button class="btn" id="btn-save">Save</button>
+      <button type="button" class="btn-primary btn-lg" id="btn-save">Save changes</button>
       <span class="save-msg" id="save-msg"></span>
     </div>
   </div>
-</div>
+</main>
 
-<div class="loading" id="loading">Loading…</div>
+<div class="toast-stack" id="toasts" aria-live="polite"></div>
 
 <script type="module">
 const API = 'https://api.akn.me.uk';
-
 const $ = id => document.getElementById(id);
 const FIELDS = ['first_name', 'last_name', 'middle_name', 'nickname', 'prefix', 'suffix'];
 const CHANNELS = ['phone', 'linkedin', 'instagram'];
+
+function escHtml(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function show(id, on = true) { $(id).hidden = !on; }
+function toast(msg, kind = 'ok') {
+  const el = document.createElement('div');
+  el.className = `toast ${kind}`;
+  el.textContent = msg;
+  $('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+function say(msg, isError = false) {
+  const el = $('save-msg');
+  el.textContent = msg;
+  el.classList.toggle('error', isError);
+  if (msg && !isError) setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 3000);
+}
 
 async function api(path, opts = {}) {
   const res = await fetch(API + path, {
@@ -121,86 +279,119 @@ async function api(path, opts = {}) {
   return body;
 }
 
-function show(id, on = true) { $(id).hidden = !on; }
-
-function say(msg, isError = false) {
-  const el = $('save-msg');
-  el.textContent = msg;
-  el.classList.toggle('error', isError);
-  if (msg && !isError) setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 3000);
+function updatePreview() {
+  const parts = [
+    $('f-prefix').value.trim(),
+    $('f-first_name').value.trim(),
+    $('f-middle_name').value.trim(),
+    $('f-last_name').value.trim(),
+    $('f-suffix').value.trim(),
+  ].filter(Boolean);
+  const full = parts.join(' ') || $('v-email').textContent || 'Unnamed';
+  $('pv-name').textContent = full;
+  $('pv-avatar').textContent = (full[0] || '?').toUpperCase();
+  const nick = $('f-nickname').value.trim();
+  if (nick) {
+    $('pv-nick').textContent = nick;
+    show('pv-nick', true);
+  } else {
+    show('pv-nick', false);
+  }
+  const active = CHANNELS.filter(c => $(`c-${c}`).value.trim());
+  $('pv-channels').innerHTML = active.length
+    ? active.map(c => `<span class="project-chip">${escHtml(c)}</span>`).join('')
+    : '<span class="badge badge-off">No channels</span>';
 }
 
 function render(card) {
+  show('skeleton-state', false);
   show('empty-section', false);
   show('denied-section', false);
+  show('error-banner', false);
   show('card-form', true);
+  const badge = $('card-state-badge');
+  badge.textContent = 'Active';
+  badge.className = 'badge badge-approved';
+  show('card-state-badge', true);
 
   for (const f of FIELDS) $(`f-${f}`).value = card.fields?.[f] ?? '';
   for (const c of CHANNELS) $(`c-${c}`).value = card.channels?.[c]?.value ?? '';
-  $('v-email').textContent = card.email || 'none on record';
+  const email = card.email || 'None on record';
+  $('v-email').textContent = email;
+  $('pv-email').textContent = email;
 
-  // bonds allows several rows per channel; this form shows one. Say so rather
-  // than letting a save look like it silently dropped the others.
   if (card.extraRows > 0) {
     $('extra-hint').textContent =
-      `Your card has ${card.extraRows} further contact ${card.extraRows === 1 ? 'entry' : 'entries'} ` +
-      'not shown here. They are left untouched when you save.';
+      `Your card has ${card.extraRows} additional contact ${card.extraRows === 1 ? 'entry' : 'entries'} not shown here. They remain untouched when you save.`;
     show('extra-hint', true);
   } else {
     show('extra-hint', false);
   }
+  updatePreview();
 }
 
 function renderEmpty(state) {
+  show('skeleton-state', false);
   show('card-form', false);
+  show('error-banner', false);
+  const badge = $('card-state-badge');
   if (state.canCreate) {
+    badge.textContent = 'Not created';
+    badge.className = 'badge badge-off';
+    show('card-state-badge', true);
     show('denied-section', false);
-    $('empty-msg').textContent =
-      'You do not have a card yet. Creating one adds you to the directory so other '
-      + 'members can find you. You can edit or empty it at any time.';
     show('empty-section', true);
   } else {
+    badge.textContent = 'Unavailable';
+    badge.className = 'badge badge-pending';
+    show('card-state-badge', true);
     show('empty-section', false);
     $('denied-msg').textContent = state.reason
       ? `You do not have a card, and one cannot be created here: ${state.reason}.`
-      : 'You do not have a card, and self-service cards are not enabled.';
+      : 'You do not have a card, and self-service cards are not currently enabled.';
     show('denied-section', true);
   }
 }
 
-async function load() {
-  const state = await api('/auth/me/card');
-  $('sub').textContent = state.linked
-    ? 'Your entry in the directory. Only you and an admin can change it.'
-    : 'Your entry in the directory.';
-  if (state.linked) render(state); else renderEmpty(state);
+for (const id of [...FIELDS.map(f => `f-${f}`), ...CHANNELS.map(c => `c-${c}`)]) {
+  $(id).addEventListener('input', updatePreview);
 }
 
 $('btn-create').addEventListener('click', async () => {
-  $('btn-create').disabled = true;
+  const btn = $('btn-create');
+  btn.disabled = true;
+  btn.textContent = 'Creating…';
+  show('error-banner', false);
   try {
     render(await api('/auth/me/card', { method: 'POST' }));
-    say('Card created');
+    toast('Directory card created.');
   } catch (e) {
-    $('denied-msg').textContent = e.message;
-    show('denied-section', true);
+    $('error-banner').textContent = e.message;
+    show('error-banner', true);
+    toast(e.message, 'err');
   } finally {
-    $('btn-create').disabled = false;
+    btn.disabled = false;
+    btn.textContent = 'Create my card';
   }
 });
 
 $('btn-save').addEventListener('click', async () => {
-  $('btn-save').disabled = true;
+  const btn = $('btn-save');
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
   say('');
   try {
     const fields = Object.fromEntries(FIELDS.map(f => [f, $(`f-${f}`).value.trim()]));
     const channels = Object.fromEntries(CHANNELS.map(c => [c, $(`c-${c}`).value.trim()]));
     render(await api('/auth/me/card', { method: 'PATCH', body: { fields, channels } }));
-    say('Saved');
+    say('Saved.');
+    toast('Card updated.');
   } catch (e) {
     say(e.message, true);
+    toast(e.message, 'err');
   } finally {
-    $('btn-save').disabled = false;
+    btn.disabled = false;
+    btn.textContent = 'Save changes';
   }
 });
 
@@ -209,21 +400,38 @@ $('btn-signout').addEventListener('click', async () => {
   location.href = '/?signed_out=1';
 });
 
+// Parallel boot: refresh session and load card simultaneously
 (async function init() {
-  try {
-    const session = await api('/auth/session/refresh', { method: 'POST' });
-    if (!session.authenticated) throw new Error('not authenticated');
-    if (session.role === 'admin' || session.projects?.includes('*')) {
-      $('nav-admin').hidden = false;
-    }
-    await load();
-    show('loading', false);
-    show('page', true);
-  } catch {
-    // Any failure to establish who this is sends them to the front door rather
-    // than showing an empty form they cannot save.
-    location.href = '/';
+  const [sessRes, cardRes] = await Promise.allSettled([
+    api('/auth/session/refresh', { method: 'POST' }),
+    api('/auth/me/card'),
+  ]);
+
+  if (sessRes.status !== 'fulfilled' || !sessRes.value?.authenticated) {
+    location.replace(`/?redirect=${encodeURIComponent('https://id.akn.me.uk/card')}`);
+    return;
   }
+
+  const session = sessRes.value;
+  if (session.role === 'admin' || session.projects?.includes('*')) {
+    $('nav-admin').hidden = false;
+  }
+  const initial = (session.name || session.email || '?')[0].toUpperCase();
+  $('avatar-wrap').innerHTML = `<div class="avatar-placeholder">${escHtml(initial)}</div>`;
+
+  if (cardRes.status !== 'fulfilled') {
+    show('skeleton-state', false);
+    $('error-banner').textContent = cardRes.reason?.message || 'Could not load your directory card.';
+    show('error-banner', true);
+    return;
+  }
+
+  const state = cardRes.value;
+  $('sub').textContent = state.linked
+    ? 'Your entry in the directory. Only you and an admin can change it.'
+    : 'Your entry in the directory.';
+  if (state.linked) render(state);
+  else renderEmpty(state);
 })();
 </script>
 </body>

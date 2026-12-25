@@ -5,242 +5,458 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>akn.id</title>
 <link rel="icon" href="https://akn.me.uk/favicon.ico">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://api.akn.me.uk" crossorigin>
+<link rel="stylesheet" href="/akn.css?v=2">
 <style>
-*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-:root {
-  --bg: #0c0c14; --text: rgba(255,255,255,0.85); --text-muted: rgba(255,255,255,0.32);
-  --card-bg: rgba(255,255,255,0.04); --card-border: rgba(255,255,255,0.08);
-  --input-bg: rgba(255,255,255,0.05); --input-border: rgba(255,255,255,0.1);
-  --input-focus: rgba(167,139,250,0.45); --btn-bg: rgba(167,139,250,0.15);
-  --btn-color: #a78bfa; --btn-border: rgba(167,139,250,0.3); --blob-op: 0.18;
+.auth-shell {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 72px 16px 40px;
 }
-html, body { min-height: 100%; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; }
-.blob { position: fixed; border-radius: 100px; filter: blur(80px); opacity: var(--blob-op); z-index: 0; pointer-events: none; }
-.blob-1 { background: linear-gradient(135deg,#667eea,#764ba2); top:5%; right:5%; width:380px; height:380px; animation: b1 20s ease-in-out infinite; }
-.blob-2 { background: linear-gradient(135deg,#f093fb,#f5576c); bottom:10%; left:5%; width:300px; height:300px; animation: b2 18s ease-in-out infinite 3s; }
-@keyframes b1 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(20px,-25px)} }
-@keyframes b2 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(-20px,20px)} }
-.page { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; }
-.wordmark { position: fixed; top: 28px; left: 32px; display: flex; align-items: center; gap: 9px; text-decoration: none; z-index: 10; }
-.wordmark img { width: 20px; height: 20px; opacity: 0.5; filter: invert(1); }
-.wordmark span { font-size: 13px; color: var(--text-muted); letter-spacing: 0.05em; }
-.card { width: 100%; max-width: 340px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 18px; padding: 32px 28px; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
-.card-title { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.9rem; font-weight: 300; color: var(--text); margin-bottom: 4px; letter-spacing: -0.01em; }
-.card-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 24px; letter-spacing: 0.02em; }
-.field { margin-bottom: 12px; }
-input[type="email"], input[type="password"], input[type="tel"], input[type="text"] {
-  width: 100%; background: var(--input-bg); border: 1px solid var(--input-border);
-  border-radius: 9px; padding: 10px 13px; color: var(--text); font-size: 13px;
-  font-family: inherit; outline: none; transition: border-color 0.2s;
+.auth-wordmark {
+  position: fixed;
+  top: 22px;
+  left: 26px;
+  z-index: 10;
 }
-input:focus { border-color: var(--input-focus); }
-input::placeholder { color: var(--text-muted); }
-.btn { width: 100%; background: var(--btn-bg); color: var(--btn-color); border: 1px solid var(--btn-border); border-radius: 9px; padding: 10px; font-size: 13px; font-family: inherit; cursor: pointer; margin-top: 4px; transition: background 0.2s; letter-spacing: 0.01em; }
-.btn:hover { background: rgba(167,139,250,0.25); }
-.btn:disabled { opacity: 0.4; cursor: default; }
-.divider { display: flex; align-items: center; gap: 10px; margin: 16px 0; color: var(--text-muted); font-size: 11px; }
+.auth-card {
+  width: 100%;
+  max-width: 400px;
+  background: rgba(17, 17, 27, 0.86);
+  border: 1px solid var(--card-border-strong);
+  border-radius: 18px;
+  padding: 28px 26px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+}
+.auth-card.wide { max-width: 600px; }
+.context-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--accent-strong);
+  background: var(--btn-bg);
+  border: 1px solid var(--btn-border);
+  border-radius: 999px;
+  padding: 3px 10px;
+  margin-bottom: 14px;
+}
+.auth-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.auth-sub {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  margin-bottom: 22px;
+}
+.pw-wrap { position: relative; }
+.pw-wrap input { padding-right: 60px; }
+.pw-toggle {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  font-family: inherit;
+  padding: 4px 7px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.pw-toggle:hover { color: var(--text); background: var(--card-bg-hover); }
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
 .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--card-border); }
-.social-btns { display: flex; flex-direction: column; gap: 8px; }
-.btn-social { width: 100%; background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.6); border: 1px solid var(--card-border); border-radius: 9px; padding: 10px; font-size: 13px; font-family: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.2s; }
-.btn-social:hover { background: rgba(255,255,255,0.07); }
-.toggle { text-align: center; margin-top: 18px; font-size: 12px; color: var(--text-muted); }
-.toggle a { color: var(--btn-color); text-decoration: none; cursor: pointer; }
-.toggle a:hover { text-decoration: underline; }
-.error-msg { font-size: 12px; color: #fca5a5; margin-top: 10px; text-align: center; min-height: 16px; }
-.success-msg { font-size: 12px; color: #6ee7b7; margin-top: 10px; text-align: center; min-height: 16px; }
-.redirect { text-align: center; }
-.redirect p { font-size: 13px; color: var(--text-muted); margin-top: 12px; }
-.spinner { width: 28px; height: 28px; border: 2px solid var(--card-border); border-top-color: var(--btn-color); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto; }
-@keyframes spin { to { transform: rotate(360deg); } }
-.status-icon { font-size: 28px; margin-bottom: 12px; }
-.footer { position: fixed; bottom: 20px; font-size: 11px; color: rgba(255,255,255,0.12); letter-spacing: 0.03em; }
-#otp-group { display: none; }
+.social-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.btn-social {
+  width: 100%;
+  height: 38px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  border: 1px solid var(--card-border-strong);
+  border-radius: var(--radius-sm);
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.btn-social:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); border-color: rgba(255, 255, 255, 0.24); }
+.btn-social svg { flex-shrink: 0; }
+.auth-links {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--card-border);
+  font-size: 12.5px;
+  color: var(--text-muted);
+  flex-wrap: wrap;
+}
+.auth-links a, .toggle a {
+  color: var(--accent-strong);
+  text-decoration: none;
+  cursor: pointer;
+  font-weight: 500;
+}
+.auth-links a:hover, .toggle a:hover { text-decoration: underline; }
+.toggle { text-align: center; margin-top: 16px; font-size: 13px; color: var(--text-muted); }
+.error-msg {
+  font-size: 12.5px;
+  color: var(--danger);
+  margin-top: 12px;
+  text-align: center;
+  min-height: 0;
+}
+.error-msg:empty { display: none; }
+.success-msg {
+  font-size: 12.5px;
+  color: var(--ok);
+  margin-top: 12px;
+  text-align: center;
+}
+.success-msg:empty { display: none; }
+.center-state { text-align: center; padding: 12px 0; }
+.center-state .spinner { margin: 0 auto 14px; }
+.center-state p { font-size: 13.5px; color: var(--text-secondary); }
+.status-badge-lg {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  margin: 0 auto 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.status-badge-lg.warn { background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn); }
+.status-badge-lg.danger { background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger); }
+.signedin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.signedin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--card-border);
+}
+.detail-list {
+  margin-top: 16px;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+.detail-list .k { color: var(--text-muted); margin-right: 6px; }
+.auth-footer {
+  margin-top: 20px;
+  font-size: 12px;
+  color: rgba(242, 242, 247, 0.34);
+  text-align: center;
+}
+.auth-footer a { color: inherit; text-decoration: none; }
+.auth-footer a:hover { color: var(--text-secondary); }
+@media (max-width: 460px) {
+  .auth-shell { padding: 64px 12px 28px; }
+  .auth-card { padding: 22px 18px; border-radius: 15px; }
+  .auth-wordmark { top: 16px; left: 16px; }
+  .social-grid { grid-template-columns: 1fr 1fr; gap: 7px; }
+  .btn-social { font-size: 12.5px; height: 36px; }
+}
 </style>
 </head>
 <body>
-<div class="blob blob-1"></div>
-<div class="blob blob-2"></div>
-<a class="wordmark" href="https://akn.me.uk">
+<a class="wordmark auth-wordmark" href="https://akn.me.uk">
   <img src="https://akn.me.uk/android-chrome-192x192.png" alt="">
   <span>akn.id</span>
 </a>
-<div class="page">
-  <div class="card">
+
+<main class="auth-shell">
+  <div class="auth-card" id="auth-card">
 
     <!-- Checking session -->
-    <div id="view-checking" class="redirect">
-      <div class="spinner"></div>
-      <p id="checking-msg" style="margin-top:12px">Checking session…</p>
+    <div id="view-checking" class="center-state">
+      <div class="spinner" role="status" aria-label="Loading"></div>
+      <p id="checking-msg">Checking session…</p>
+    </div>
+
+    <!-- Unreachable / offline -->
+    <div id="view-offline" class="center-state" style="display:none">
+      <div class="status-badge-lg warn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <div class="auth-title">Connection issue</div>
+      <p id="offline-msg" style="margin-top:6px">Could not reach api.akn.me.uk. Check your connection and try again.</p>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:18px;flex-wrap:wrap">
+        <button class="btn-primary" id="btn-retry">Retry</button>
+        <button class="btn" id="btn-offline-signin">Show sign-in</button>
+      </div>
     </div>
 
     <!-- Sign in -->
     <div id="view-signin" style="display:none">
-      <div class="card-title">Welcome back</div>
-      <div class="card-sub">Sign in to continue</div>
-      <div class="field"><input type="email" id="email" placeholder="Email" autocomplete="email" /></div>
-      <div class="field"><input type="password" id="password" placeholder="Password" autocomplete="current-password" /></div>
-      <button class="btn" id="btn-signin">Sign in</button>
-      <div class="divider">or</div>
-      <div class="social-btns">
-        <button class="btn-social" id="btn-google">
+      <div class="context-pill" id="context-pill" hidden></div>
+      <div class="auth-title">Welcome back</div>
+      <div class="auth-sub" id="signin-sub">Sign in with your akn.id account.</div>
+      <form id="signin-form" novalidate>
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="you@example.com" autocomplete="email" required />
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="pw-wrap">
+            <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password" required />
+            <button type="button" class="pw-toggle" id="btn-pw-toggle" aria-label="Show password">Show</button>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary btn-lg btn-block" id="btn-signin">Sign in</button>
+      </form>
+      <div class="error-msg" id="signin-error" role="alert"></div>
+
+      <div class="divider">or continue with</div>
+      <div class="social-grid">
+        <button type="button" class="btn-social" id="btn-google">
           <svg width="15" height="15" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-          Continue with Google
+          Google
         </button>
-        <button class="btn-social" id="btn-apple">
+        <button type="button" class="btn-social" id="btn-apple">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98l-.09.06c-.22.14-2.18 1.27-2.16 3.8.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.37 2.78M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
-          Continue with Apple
+          Apple
         </button>
-        <button class="btn-social" id="btn-phone">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 8.81 19.79 19.79 0 01.01 2.18 2 2 0 012 .01h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 7.91a16 16 0 006.18 6.18l1.27-.83a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
-          Phone Number
-        </button>
-        <button class="btn-social" id="btn-linkedin">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.45v6.29zM5.34 7.43a2.06 2.06 0 110-4.13 2.06 2.06 0 010 4.13zm1.78 13.02H3.55V9h3.57v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.72v20.56C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.72V1.72C24 .77 23.2 0 22.22 0z"/></svg>
-          Continue with LinkedIn
-        </button>
-        <button class="btn-social" id="btn-github">
+        <button type="button" class="btn-social" id="btn-github">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 00-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 016 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0012 .3"/></svg>
-          Continue with GitHub
+          GitHub
         </button>
-        <button class="btn-social" id="btn-steam">
+        <button type="button" class="btn-social" id="btn-linkedin">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.45v6.29zM5.34 7.43a2.06 2.06 0 110-4.13 2.06 2.06 0 010 4.13zm1.78 13.02H3.55V9h3.57v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.72v20.56C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.72V1.72C24 .77 23.2 0 22.22 0z"/></svg>
+          LinkedIn
+        </button>
+        <button type="button" class="btn-social" id="btn-phone">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 8.81 19.79 19.79 0 01.01 2.18 2 2 0 012 .01h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 7.91a16 16 0 006.18 6.18l1.27-.83a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+          Phone
+        </button>
+        <button type="button" class="btn-social" id="btn-steam">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M11.98 2A10.02 10.02 0 002 11.19l5.36 2.22a2.82 2.82 0 011.6-.49l2.39-3.46v-.05a3.77 3.77 0 113.77 3.77h-.09l-3.4 2.43v.14a2.83 2.83 0 11-5.63-.36l-3.83-1.59A10.02 10.02 0 1011.98 2zm-3.1 15.16l-1.23-.51a2.12 2.12 0 003.06.9 2.12 2.12 0 00-.9-4.04l1.27.53a1.56 1.56 0 11-1.2 2.88v.24zm9.4-8.65a2.51 2.51 0 10-5.02 0 2.51 2.51 0 005.02 0zm-4.39 0a1.89 1.89 0 113.77 0 1.89 1.89 0 01-3.77 0z"/></svg>
-          Continue with Steam
+          Steam
         </button>
       </div>
-      <div class="error-msg" id="signin-error"></div>
-      <div class="toggle"><a id="link-to-otp">Sign in with email code</a></div>
-      <div class="toggle">No account? <a id="link-to-request">Request access</a></div>
+
+      <div class="auth-links">
+        <a id="link-to-otp" role="button" tabindex="0">Email code</a>
+        <span>No account? <a id="link-to-request" role="button" tabindex="0">Request access</a></span>
+      </div>
     </div>
 
-    <!-- Sign in with OTP -->
+    <!-- Sign in with Email OTP -->
     <div id="view-signin-otp" style="display:none">
-      <div class="card-title">Sign in with email</div>
-      <div class="card-sub">We'll send a code to your email</div>
-      <div class="field"><input type="email" id="otp-signin-email" placeholder="Email" autocomplete="email" /></div>
-      <button class="btn" id="btn-send-signin-otp">Send code</button>
+      <div class="auth-title">Email code</div>
+      <div class="auth-sub">We'll email a one-time 6-digit code.</div>
+      <div class="field">
+        <label for="otp-signin-email">Email</label>
+        <input type="email" id="otp-signin-email" placeholder="you@example.com" autocomplete="email" />
+      </div>
+      <button type="button" class="btn-primary btn-block" id="btn-send-signin-otp">Send code</button>
       <div id="otp-signin-verify" style="display:none;margin-top:16px">
         <div class="field">
-          <input type="text" id="otp-signin-code" placeholder="6-digit code" maxlength="6" style="font-family:monospace;font-size:18px;text-align:center;letter-spacing:4px" />
+          <label for="otp-signin-code">6-digit code</label>
+          <input type="text" id="otp-signin-code" placeholder="000000" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="font-family:ui-monospace,monospace;font-size:18px;text-align:center;letter-spacing:6px" />
         </div>
-        <button class="btn" id="btn-verify-signin-otp">Verify & Sign In</button>
+        <button type="button" class="btn-primary btn-lg btn-block" id="btn-verify-signin-otp">Verify &amp; sign in</button>
       </div>
-      <div class="error-msg" id="otp-signin-error"></div>
+      <div class="error-msg" id="otp-signin-error" role="alert"></div>
       <div class="success-msg" id="otp-signin-success"></div>
-      <div class="toggle"><a id="link-otp-back">Back to Sign In</a></div>
+      <div class="toggle"><a id="link-otp-back" role="button" tabindex="0">Back to sign in</a></div>
     </div>
 
-    <!-- Phone -->
+    <!-- Phone Sign In -->
     <div id="view-phone" style="display:none">
-      <div class="card-title">Phone Sign In</div>
-      <div class="card-sub">we'll send you a code</div>
+      <div class="auth-title">Phone sign in</div>
+      <div class="auth-sub">Enter your linked number in international format.</div>
       <div id="phone-group">
-        <div class="field"><input type="tel" id="phone-input" placeholder="+44 7700 000000" autocomplete="tel" /></div>
-        <button class="btn" id="btn-send-otp">Send Code</button>
+        <div class="field">
+          <label for="phone-input">Phone number</label>
+          <input type="tel" id="phone-input" placeholder="+44 7700 900000" autocomplete="tel" />
+        </div>
+        <button type="button" class="btn-primary btn-block" id="btn-send-otp">Send code</button>
       </div>
-      <div id="otp-group">
-        <div class="field"><input type="tel" id="otp-input" placeholder="6-digit code" autocomplete="one-time-code" maxlength="6" /></div>
-        <button class="btn" id="btn-verify-otp">Verify</button>
+      <div id="otp-group" style="display:none">
+        <div class="field">
+          <label for="otp-input">6-digit SMS code</label>
+          <input type="tel" id="otp-input" placeholder="000000" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="font-family:ui-monospace,monospace;font-size:18px;text-align:center;letter-spacing:6px" />
+        </div>
+        <button type="button" class="btn-primary btn-lg btn-block" id="btn-verify-otp">Verify &amp; sign in</button>
       </div>
       <div id="recaptcha-container"></div>
-      <div class="error-msg" id="phone-error"></div>
-      <div class="toggle"><a id="link-phone-back">Back</a></div>
+      <div class="error-msg" id="phone-error" role="alert"></div>
+      <div class="toggle"><a id="link-phone-back" role="button" tabindex="0">Back to sign in</a></div>
     </div>
 
     <!-- Request access -->
     <div id="view-request" style="display:none">
-      <div class="card-title">Request access</div>
-      <div class="card-sub">I'll get back to you</div>
-      <div class="field"><input type="email" id="req-email" placeholder="Email" autocomplete="email" /></div>
-      <div class="field"><input type="text" id="req-name" placeholder="Name" autocomplete="name" /></div>
-      <div class="field"><input type="text" id="req-reason" placeholder="Why do you want access?" /></div>
-      
-      <!-- OTP Step -->
-      <div id="req-otp-group" style="margin-top:16px;padding:16px;background:rgba(255,255,255,0.03);border-radius:8px;border:1px solid rgba(255,255,255,0.06)">
-        <div style="font-size:12px;color:rgba(255,255,255,0.5);margin-bottom:8px">Verify your email</div>
-        <button class="btn" id="btn-send-request-otp" style="margin-bottom:8px">Send verification code</button>
-        <div id="otp-input-group" style="display:none">
-          <div class="field" style="margin-bottom:8px">
-            <input type="text" id="req-otp" placeholder="6-digit code" maxlength="6" style="font-family:monospace;font-size:16px;text-align:center;letter-spacing:4px" />
-          </div>
+      <div class="auth-title">Request access</div>
+      <div class="auth-sub">Verify your email to submit an access request.</div>
+      <div class="field">
+        <label for="req-email">Email</label>
+        <input type="email" id="req-email" placeholder="you@example.com" autocomplete="email" />
+      </div>
+      <div class="field">
+        <label for="req-name">Name</label>
+        <input type="text" id="req-name" placeholder="Your full name" autocomplete="name" />
+      </div>
+      <div class="field">
+        <label for="req-reason">Reason (optional)</label>
+        <input type="text" id="req-reason" placeholder="What would you like access to?" />
+      </div>
+      <div id="req-otp-group" style="margin-top:14px;padding:14px;background:rgba(255,255,255,0.03);border-radius:10px;border:1px solid var(--card-border)">
+        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;font-weight:500">Email verification</div>
+        <button type="button" class="btn btn-block" id="btn-send-request-otp">Send verification code</button>
+        <div id="otp-input-group" style="display:none;margin-top:10px">
+          <input type="text" id="req-otp" placeholder="6-digit code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="font-family:ui-monospace,monospace;font-size:17px;text-align:center;letter-spacing:5px" />
         </div>
       </div>
-      
-      <button class="btn" id="btn-request" style="margin-top:12px">Send Request</button>
-      <div class="error-msg" id="request-error"></div>
+      <button type="button" class="btn-primary btn-lg btn-block" id="btn-request" style="margin-top:14px">Send request</button>
+      <div class="error-msg" id="request-error" role="alert"></div>
       <div class="success-msg" id="request-success"></div>
-      <div class="toggle"><a id="link-req-back">Back to Sign In</a></div>
+      <div class="toggle"><a id="link-req-back" role="button" tabindex="0">Back to sign in</a></div>
     </div>
 
     <!-- Pending approval -->
-    <div id="view-pending" style="display:none" class="redirect">
-      <div class="status-icon">⏳</div>
-      <div class="card-title" style="text-align:center">Pending Approval</div>
-      <p style="margin-top:8px">Your account is awaiting approval. You'll be notified once it's active.</p>
-      <div id="pending-detail" style="margin-top:16px;font-size:12px;color:var(--text-muted);line-height:1.7"></div>
-      <button class="btn" id="btn-pending-logout" style="margin-top:20px">Sign Out</button>
+    <div id="view-pending" style="display:none" class="center-state">
+      <div class="status-badge-lg warn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </div>
+      <div class="auth-title">Pending approval</div>
+      <p style="margin-top:6px">Your account is awaiting review. You'll be able to continue once it's approved.</p>
+      <div id="pending-detail" class="detail-list"></div>
+      <button type="button" class="btn btn-block" id="btn-pending-logout" style="margin-top:18px">Sign out</button>
     </div>
 
     <!-- Rejected -->
-    <div id="view-rejected" style="display:none" class="redirect">
-      <div class="status-icon">🚫</div>
-      <div class="card-title" style="text-align:center">Access Denied</div>
-      <p style="margin-top:8px">This account has not been approved.</p>
-      <div id="rejected-detail" style="margin-top:12px;font-size:12px;color:var(--text-muted);line-height:1.6"></div>
-      <button class="btn" id="btn-rejected-logout" style="margin-top:20px">Sign Out</button>
+    <div id="view-rejected" style="display:none" class="center-state">
+      <div class="status-badge-lg danger">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+      </div>
+      <div class="auth-title">Access denied</div>
+      <p id="rejected-detail" style="margin-top:6px">This account does not have access to this application.</p>
+      <div style="display:flex;gap:8px;margin-top:18px">
+        <a href="/account" class="btn" style="flex:1">Account</a>
+        <button type="button" class="btn btn-danger" id="btn-rejected-logout" style="flex:1">Sign out</button>
+      </div>
     </div>
 
-    <!-- Already signed in (no redirect param) -->
-    <div id="view-signedin" style="display:none" class="redirect">
-      <div class="card-title" style="text-align:center">Signed in</div>
-      <p id="signedin-detail" style="margin-top:8px"></p>
-      <div style="display:flex;flex-direction:column;gap:8px;margin-top:20px">
-        <a href="https://akn.me.uk" class="btn" style="text-decoration:none;text-align:center">Continue to akn.me.uk</a>
-        <a href="/account" class="btn-social" style="text-decoration:none">Manage account</a>
-        <a href="/card" class="btn-social" style="text-decoration:none">My card</a>
-        <a href="/admin" id="btn-signedin-admin" class="btn-social" style="text-decoration:none;display:none">Admin</a>
-        <button class="btn-social" id="btn-signedin-logout" style="margin-top:4px;color:#fca5a5;border-color:rgba(252,165,165,0.2)">Sign Out</button>
+    <!-- Already signed in (no redirect param) — App Launcher -->
+    <div id="view-signedin" style="display:none">
+      <div class="signedin-head">
+        <div style="min-width:0">
+          <div class="auth-title" id="signedin-name">Signed in</div>
+          <div class="auth-sub" id="signedin-email" style="margin-bottom:0"></div>
+        </div>
+        <span class="badge badge-approved" id="signedin-role">active</span>
+      </div>
+
+      <div class="section-title">Your apps</div>
+      <div class="app-grid" id="signedin-apps"></div>
+
+      <div class="signedin-actions">
+        <a href="/account" class="btn-primary">Account</a>
+        <a href="/card" class="btn">My card</a>
+        <a href="/admin" id="btn-signedin-admin" class="btn" hidden>Admin</a>
+        <button type="button" class="btn-danger" id="btn-signedin-logout" style="margin-left:auto">Sign out</button>
       </div>
     </div>
 
     <!-- Redirecting -->
-    <div id="view-redirect" style="display:none" class="redirect">
-      <div class="spinner"></div>
-      <p id="redirect-msg" style="margin-top:12px">Redirecting…</p>
-      <a id="redirect-fallback" href="https://akn.me.uk" class="btn" style="display:inline-block;margin-top:14px;width:auto;padding:9px 20px;text-decoration:none">Continue now</a>
+    <div id="view-redirect" style="display:none" class="center-state">
+      <div class="spinner" role="status" aria-label="Redirecting"></div>
+      <p id="redirect-msg">Redirecting…</p>
+      <a id="redirect-fallback" href="https://akn.me.uk" class="btn" style="margin-top:14px">Continue now</a>
     </div>
 
   </div>
-</div>
-<div class="footer">akn.id</div>
+  <footer class="auth-footer"><a href="https://akn.me.uk">akn.me.uk</a> · <a href="https://status.akn.me.uk">status</a></footer>
+</main>
 
 <script type="module">
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
-import {
-  getAuth, signInWithEmailAndPassword, GoogleAuthProvider,
-  signInWithPopup, RecaptchaVerifier, signInWithPhoneNumber,
-  onAuthStateChanged, signOut, signInWithCustomToken,
-} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
-import {
-  getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, addDoc,
-} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
-
-const app = initializeApp({
+const API = 'https://api.akn.me.uk';
+const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDLWVxNsZveffKUaf07mRlrlouM_gyocmI",
   authDomain: "aknid-me-uk.firebaseapp.com",
   projectId: "aknid-me-uk",
   storageBucket: "aknid-me-uk.firebasestorage.app",
   messagingSenderId: "903162243588",
   appId: "1:903162243588:web:053d5c3a06c0fb23ee6351",
-});
-const auth = getAuth(app);
-const db = getFirestore(app);
+};
+
+const APPS = [
+  { key: 'nextcloud', name: 'Nextcloud', url: 'https://cloud.akn.me.uk', host: 'cloud.akn.me.uk', icon: '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>' },
+  { key: 'music', name: 'Music', url: 'https://cloud.akn.me.uk/music/', host: 'cloud.akn.me.uk/music', icon: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>' },
+  { key: 'colocate', name: 'Dawarich', url: 'https://colocate.akn.me.uk', host: 'colocate.akn.me.uk', icon: '<path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>' },
+  { key: 'pico', name: 'Photos', url: 'https://pico.akn.me.uk', host: 'pico.akn.me.uk', icon: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>' },
+  { key: 'letters', name: 'Letters', url: 'https://letters.akn.me.uk', host: 'letters.akn.me.uk', icon: '<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>' },
+  { key: 'aria', name: 'Bonds', url: 'https://prm.akn.me.uk', host: 'prm.akn.me.uk', icon: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' },
+  { key: 'pbx', name: 'PBX', url: 'https://pbx.akn.me.uk', host: 'pbx.akn.me.uk', icon: '<path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 8.81 19.79 19.79 0 01.01 2.18 2 2 0 012 .01h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 7.91a16 16 0 006.18 6.18l1.27-.83a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/>' },
+  { key: 'startpage', name: 'Startpage', url: 'https://startpage.akn.me.uk', host: 'startpage.akn.me.uk', icon: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>' },
+  { key: 'thoughts', name: 'Thoughts', url: 'https://thoughts.akn.me.uk', host: 'thoughts.akn.me.uk', icon: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' },
+];
+
+const PROJECT_LABELS = {
+  pbx: 'PBX', aria: 'Bonds', colocate: 'Dawarich', pico: 'Photos',
+  letters: 'Letters', startpage: 'Startpage', thoughts: 'Thoughts',
+  docs: 'Docs', music: 'Music', nextcloud: 'Nextcloud', halcyon: 'akn.me.uk',
+};
 
 const params = new URLSearchParams(location.search);
 const redirectTo = params.get('redirect') || null;
 const explicitProject = params.get('project') || null;
 const signedOutParam = params.get('signed_out') === '1';
+
+function escHtml(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
 
 function safeRedirectUrl(raw) {
   if (!raw) return null;
@@ -248,254 +464,33 @@ function safeRedirectUrl(raw) {
     const u = new URL(raw);
     if (u.protocol !== 'https:') return null;
     const h = u.hostname.toLowerCase();
-    const ok =
-      h === 'akn.me.uk' || h.endsWith('.akn.me.uk') ||
-      h === 'akn.org.uk' || h.endsWith('.akn.org.uk');
+    const ok = h === 'akn.me.uk' || h.endsWith('.akn.me.uk') || h === 'akn.org.uk' || h.endsWith('.akn.org.uk');
     return ok ? u.toString() : null;
-  } catch {
-    return null;
-  }
+  } catch { return null; }
 }
 
 const safeRedirect = safeRedirectUrl(redirectTo);
 
-const ADMIN_EMAIL = 'kabir.a@akn.me.uk';
-
-// Providers Firebase cannot speak to natively (Steam) go through
-// api.akn.me.uk/auth/bridge, which sends the browser back here with a one-time
-// custom token. Exchange it immediately, and strip it from the URL first so it
-// is not left behind in history, the Referer header, or a copied link.
-const bridgeToken = params.get('customToken');
-let bridgeFailed = false;
-if (bridgeToken) {
-  const keep = new URLSearchParams();
-  if (safeRedirect) keep.set('redirect', safeRedirect);
-  if (explicitProject) keep.set('project', explicitProject);
-  const qs = keep.toString();
-  const clean = location.pathname + (qs ? '?' + qs : '');
-  history.replaceState({}, '', clean);
-  const msgEl = document.getElementById('checking-msg');
-  if (msgEl) msgEl.textContent = 'Completing sign-in…';
-  signInWithCustomToken(auth, bridgeToken).catch(err => {
-    bridgeFailed = true;
-    showView('signin');
-    setError('signin-error', friendlyError(err?.code) || 'Sign-in link expired or invalid. Please try again.');
-  });
-}
-
-async function fullSignOut() {
-  await Promise.allSettled([
-    fetch('https://api.akn.me.uk/auth/logout', { method: 'POST', credentials: 'include' }),
-    signOut(auth),
-  ]);
-}
-
-function showView(name) {
-  // Derived from the DOM, not a hardcoded list. The list used to omit
-  // 'signin-otp', so "Sign in with email code" hid every view and showed none —
-  // a blank card, with no error, because nothing threw. Any view added later
-  // now works without remembering to register it here.
-  const views = document.querySelectorAll('[id^="view-"]');
-  if (!document.getElementById(`view-${name}`)) {
-    console.error(`showView: no view-${name}`);
-    return;
-  }
-  views.forEach(el => {
-    el.style.display = el.id === `view-${name}` ? '' : 'none';
-  });
-}
-function setError(id, msg) { document.getElementById(id).textContent = msg; }
-
-// Which project this destination corresponds to. Hoisted out of the redirect
-// block because the approval check below needs it too.
 function projectFor(dest) {
   if (explicitProject) return explicitProject;
   try {
     const u = new URL(dest);
     const destProject = u.searchParams.get('project');
     if (destProject) return destProject;
-    const subdomain = u.hostname.split('.')[0];
-    if (subdomain === 'pbx') return 'pbx';
-    if (subdomain === 'prm' || subdomain === 'bonds') return 'aria';
-    if (subdomain === 'colocate') return 'colocate';
-    if (subdomain === 'pico') return 'pico';
-    if (subdomain === 'letters') return 'letters';
-    if (subdomain === 'startpage') return 'startpage';
-    if (subdomain === 'thoughts') return 'thoughts';
-    if (subdomain === 'docs' || subdomain === 'docs-next') return 'docs';
-    if (subdomain === 'cloud' || subdomain === 'casanova') {
-      return u.pathname.startsWith('/music') ? 'music' : 'nextcloud';
-    }
-    if (['halcyon', 'www', 'akn'].includes(subdomain)) return 'halcyon';
+    const sub = u.hostname.split('.')[0];
+    if (sub === 'pbx') return 'pbx';
+    if (sub === 'prm' || sub === 'bonds') return 'aria';
+    if (sub === 'colocate') return 'colocate';
+    if (sub === 'pico') return 'pico';
+    if (sub === 'letters') return 'letters';
+    if (sub === 'startpage') return 'startpage';
+    if (sub === 'thoughts') return 'thoughts';
+    if (sub === 'docs' || sub === 'docs-next') return 'docs';
+    if (sub === 'cloud' || sub === 'casanova') return u.pathname.startsWith('/music') ? 'music' : 'nextcloud';
+    if (['halcyon', 'www', 'akn'].includes(sub)) return 'halcyon';
   } catch {}
   return 'halcyon';
 }
-
-async function handleSignedIn(user) {
-  // Ask the BACKEND whether this person is approved. It resolves the uid
-  // through identities/ -> people/ and, failing that, through the verified
-  // identifier index, so it recognises a human however they signed in.
-  //
-  // This used to read users/{uid} in the browser instead, which broke every
-  // sign-in method whose uid is not a plain Firebase provider uid: a Zitadel,
-  // Steam or email-OTP login lands as `zitadel_…` / `emailotp_…` with no
-  // users/ doc and no email on the token, so it fell into the "first sign-in"
-  // branch, WROTE a fresh pending record, and showed Pending Approval — while
-  // the backend was returning approved:true, role admin for the same token.
-  // It also meant the client decided its own role from an email comparison.
-  const idToken = await user.getIdToken();
-  const project = projectFor(safeRedirect || 'https://akn.me.uk');
-
-  let verdict = null;
-  try {
-    const res = await fetch('https://api.akn.me.uk/auth/verify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ idToken, project }),
-    });
-    // 403 carries a real verdict too (e.g. an unlinked phone), so parse it
-    // rather than treating it as "backend unreachable" and falling through to
-    // the legacy path, which would show the wrong screen.
-    if (res.ok || res.status === 403) verdict = await res.json();
-  } catch { /* fall through to the legacy path below */ }
-
-  if (verdict) {
-    if (verdict.approved) {
-      finishSignIn({
-        name: verdict.name || user.displayName || null,
-        email: verdict.email || user.email || null,
-        role: verdict.role || 'user',
-        projects: verdict.projects || [],
-      });
-      return;
-    }
-    if (verdict.reason === 'rejected' || verdict.reason === 'denied') {
-      const detail = document.getElementById('rejected-detail');
-      if (detail) detail.textContent = verdict.note || verdict.message || '';
-      showView('rejected');
-      return;
-    }
-    if (verdict.reason === 'no_project_access') {
-      const detail = document.getElementById('rejected-detail');
-      if (detail) detail.textContent = verdict.message || 'Your account does not have access to this application.';
-      showView('rejected');
-      return;
-    }
-    if (verdict.reason === 'phone_not_linked') {
-      // Phone is resolve-only by design: it signs in a number already on
-      // someone's record and never creates an account. Say so, instead of
-      // leaving them on a pending screen that will never resolve.
-      await signOut(auth).catch(() => {});
-      showView('signin');
-      setError('signin-error', verdict.error ||
-        'That number is not linked to an account. Sign in another way, then add it from your account page.');
-      return;
-    }
-    // Show what the sign-in actually produced. A bare "Pending Approval" hides
-    // the one thing that explains it — an empty email here means the provider
-    // returned no verified address, so it matched nobody and created a new
-    // person rather than recognising an existing one.
-    const rows = [
-      ['Signed in as', verdict.email || user.email || '—'],
-      ['Name', verdict.name || user.displayName || '—'],
-      ['Method', (user.providerData?.[0]?.providerId) || (user.uid || '').split('_')[0] || '—'],
-    ];
-    const detail = document.getElementById('pending-detail');
-    if (detail) {
-      detail.innerHTML = rows
-        .map(([k, v]) => `<div><span style="opacity:.6">${k}:</span> ${String(v).replace(/[<>&]/g, '')}</div>`)
-        .join('');
-    }
-    showView('pending');
-    return;
-  }
-
-  // Backend unreachable — fall back to the old client-side check rather than
-  // locking everyone out. This path is also what runs if /auth/verify is down,
-  // and id.akn.me.uk is Nextcloud's login screen, so it must degrade.
-  const ref = doc(db, 'users', user.uid);
-  const snap = await getDoc(ref);
-
-  if (!snap.exists()) {
-    // First sign-in — create profile, set pending (unless admin)
-    const isAdmin = user.email === ADMIN_EMAIL;
-    await setDoc(ref, {
-      uid: user.uid,
-      email: user.email || null,
-      displayName: user.displayName || null,
-      photoURL: user.photoURL || null,
-      phone: user.phoneNumber || null,
-      providers: user.providerData.map(p => p.providerId),
-      status: isAdmin ? 'approved' : 'pending',
-      projects: isAdmin ? ['*'] : [],
-      role: isAdmin ? 'admin' : 'user',
-      createdAt: serverTimestamp(),
-      lastSeen: serverTimestamp(),
-      // profile fields (to be filled in)
-      bio: null, location: null, website: null,
-      social: { twitter: null, instagram: null, github: null, linkedin: null },
-    });
-    if (!isAdmin) { showView('pending'); return; }
-  } else {
-    // Update last seen + providers
-    await setDoc(ref, {
-      lastSeen: serverTimestamp(),
-      providers: user.providerData.map(p => p.providerId),
-      email: user.email || snap.data().email,
-      displayName: user.displayName || snap.data().displayName,
-      photoURL: user.photoURL || snap.data().photoURL,
-      phone: user.phoneNumber || snap.data().phone,
-    }, { merge: true });
-
-    const { status } = snap.data();
-    if (status === 'pending') { showView('pending'); return; }
-    if (status === 'rejected') { showView('rejected'); return; }
-  }
-
-  finishSignIn({
-    name: user.displayName || null,
-    email: user.email || null,
-    role: snap.exists() ? (snap.data().role || 'user') : (user.email === ADMIN_EMAIL ? 'admin' : 'user'),
-    projects: snap.exists() ? (snap.data().projects || []) : (user.email === ADMIN_EMAIL ? ['*'] : []),
-  });
-}
-
-function showSignedIn(session) {
-  const detail = document.getElementById('signedin-detail');
-  const who = session?.name && session?.email
-    ? `${session.name} (${session.email})`
-    : (session?.email || session?.name || 'Your account is active.');
-  if (detail) detail.textContent = who;
-  const adminLink = document.getElementById('btn-signedin-admin');
-  if (adminLink) {
-    const isAdmin = session?.role === 'admin' || session?.projects?.includes('*');
-    adminLink.style.display = isAdmin ? '' : 'none';
-  }
-  showView('signedin');
-}
-
-// Approved. /auth/verify (or an existing __session cookie) has already set the
-// shared .akn.me.uk cookie, so redirect immediately when we have a safe target.
-function finishSignIn(session) {
-  if (safeRedirect) {
-    let host = 'destination';
-    try { host = new URL(safeRedirect).hostname; } catch {}
-    const msg = document.getElementById('redirect-msg');
-    if (msg) msg.textContent = `Redirecting to ${host}…`;
-    const fb = document.getElementById('redirect-fallback');
-    if (fb) fb.href = safeRedirect;
-    showView('redirect');
-    location.replace(safeRedirect);
-    return;
-  }
-  showSignedIn(session);
-}
-
-let initialAuthHandled = false;
-let handlingSignOut = signedOutParam;
-let firebaseResolved = false;
-let firebaseFallbackTimer = null;
 
 function hasProjectAccess(session, project) {
   return Boolean(
@@ -505,7 +500,199 @@ function hasProjectAccess(session, project) {
   );
 }
 
-async function bootstrapSession() {
+// Show destination badge on sign-in card when redirecting to a specific app
+if (safeRedirect) {
+  const proj = projectFor(safeRedirect);
+  const label = PROJECT_LABELS[proj] || new URL(safeRedirect).hostname;
+  const pill = document.getElementById('context-pill');
+  pill.textContent = `Continue to ${label}`;
+  pill.hidden = false;
+  document.getElementById('signin-sub').textContent = `Sign in with akn.id to open ${label}.`;
+}
+
+function showView(name) {
+  const target = document.getElementById(`view-${name}`);
+  if (!target) return;
+  document.querySelectorAll('[id^="view-"]').forEach(el => {
+    el.style.display = el === target ? '' : 'none';
+  });
+  document.getElementById('auth-card').classList.toggle('wide', name === 'signedin');
+}
+
+function setError(id, msg) { document.getElementById(id).textContent = msg || ''; }
+
+async function fetchWithTimeout(url, opts = {}, timeoutMs = 4000) {
+  const ctrl = new AbortController();
+  const id = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...opts, signal: ctrl.signal });
+  } finally { clearTimeout(id); }
+}
+
+// Lazy Firebase Auth loader — NEVER fetched on fast-path signed-in redirects
+// or when rendering the signed-in app launcher from a valid __session cookie.
+let fbPromise = null;
+function loadFirebaseAuth() {
+  if (!fbPromise) {
+    fbPromise = Promise.all([
+      import('https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js'),
+      import('https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js'),
+    ]).then(([appMod, authMod]) => {
+      const app = appMod.initializeApp(FIREBASE_CONFIG);
+      const auth = authMod.getAuth(app);
+      return { auth, ...authMod };
+    });
+  }
+  return fbPromise;
+}
+
+let handlingSignOut = false;
+let authListenerBound = false;
+
+async function ensureAuthListener() {
+  const fb = await loadFirebaseAuth();
+  if (!authListenerBound) {
+    authListenerBound = true;
+    fb.onAuthStateChanged(fb.auth, user => {
+      if (handlingSignOut || !user) return;
+      handleSignedIn(user);
+    });
+  }
+  return fb;
+}
+
+function showSignedIn(session) {
+  document.getElementById('signedin-name').textContent = session?.name || 'Signed in';
+  document.getElementById('signedin-email').textContent = session?.email || '';
+  const isAdmin = session?.role === 'admin' || session?.projects?.includes('*');
+  const roleBadge = document.getElementById('signedin-role');
+  roleBadge.textContent = isAdmin ? 'admin' : 'active';
+  roleBadge.className = `badge ${isAdmin ? 'badge-admin' : 'badge-approved'}`;
+  document.getElementById('btn-signedin-admin').hidden = !isAdmin;
+
+  const allowed = APPS.filter(a => hasProjectAccess(session, a.key));
+  const grid = document.getElementById('signedin-apps');
+  grid.innerHTML = allowed.length
+    ? allowed.map(a => `
+        <a class="app-tile" href="${escHtml(a.url)}">
+          <span class="app-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${a.icon}</svg></span>
+          <span class="app-tile-meta">
+            <span class="app-tile-name">${escHtml(a.name)}</span>
+            <span class="app-tile-host">${escHtml(a.host)}</span>
+          </span>
+        </a>`).join('')
+    : '<div class="empty" style="grid-column:1/-1;padding:18px 0">No apps assigned yet.</div>';
+
+  showView('signedin');
+}
+
+function finishSignIn(session) {
+  if (safeRedirect) {
+    let host = 'destination';
+    try { host = new URL(safeRedirect).hostname; } catch {}
+    document.getElementById('redirect-msg').textContent = `Redirecting to ${host}…`;
+    document.getElementById('redirect-fallback').href = safeRedirect;
+    showView('redirect');
+    location.replace(safeRedirect);
+    return;
+  }
+  showSignedIn(session);
+}
+
+async function fullSignOut() {
+  handlingSignOut = true;
+  const jobs = [fetch(`${API}/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {})];
+  try {
+    const fb = await loadFirebaseAuth();
+    jobs.push(fb.signOut(fb.auth).catch(() => {}));
+  } catch {}
+  await Promise.allSettled(jobs);
+  handlingSignOut = false;
+}
+
+async function handleSignedIn(user) {
+  let idToken;
+  try {
+    idToken = await user.getIdToken();
+  } catch {
+    showView('signin');
+    setError('signin-error', 'Could not read sign-in token. Please try again.');
+    return;
+  }
+  const project = projectFor(safeRedirect || 'https://akn.me.uk');
+
+  let res;
+  try {
+    res = await fetchWithTimeout(`${API}/auth/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ idToken, project }),
+    }, 8000);
+  } catch {
+    document.getElementById('offline-msg').textContent = 'api.akn.me.uk did not respond while verifying your session.';
+    showView('offline');
+    return;
+  }
+
+  let verdict = null;
+  if (res.ok || res.status === 403) {
+    verdict = await res.json().catch(() => null);
+  }
+
+  if (!verdict) {
+    document.getElementById('offline-msg').textContent = `Verification returned HTTP ${res.status}. Please retry.`;
+    showView('offline');
+    return;
+  }
+
+  if (verdict.approved) {
+    finishSignIn({
+      name: verdict.name || user.displayName || null,
+      email: verdict.email || user.email || null,
+      role: verdict.role || 'user',
+      projects: verdict.projects || [],
+    });
+    return;
+  }
+
+  if (verdict.reason === 'rejected' || verdict.reason === 'denied' || verdict.reason === 'no_project_access') {
+    document.getElementById('rejected-detail').textContent =
+      verdict.note || verdict.message || 'Your account does not have access to this application.';
+    showView('rejected');
+    return;
+  }
+
+  if (verdict.reason === 'phone_not_linked') {
+    const fb = await loadFirebaseAuth();
+    await fb.signOut(fb.auth).catch(() => {});
+    showView('signin');
+    setError('signin-error', verdict.error || 'That number is not linked to an account. Sign in another way, then add it from your account page.');
+    return;
+  }
+
+  const rows = [
+    ['Signed in as', verdict.email || user.email || '—'],
+    ['Name', verdict.name || user.displayName || '—'],
+    ['Method', user.providerData?.[0]?.providerId || (user.uid || '').split('_')[0] || '—'],
+  ];
+  document.getElementById('pending-detail').innerHTML = rows
+    .map(([k, v]) => `<div><span class="k">${escHtml(k)}:</span>${escHtml(v)}</div>`)
+    .join('');
+  showView('pending');
+}
+
+// Strip one-time customToken from URL immediately
+const bridgeToken = params.get('customToken');
+if (bridgeToken) {
+  const keep = new URLSearchParams();
+  if (safeRedirect) keep.set('redirect', safeRedirect);
+  if (explicitProject) keep.set('project', explicitProject);
+  const qs = keep.toString();
+  history.replaceState({}, '', location.pathname + (qs ? '?' + qs : ''));
+}
+
+async function bootstrap() {
   if (signedOutParam) {
     const keep = new URLSearchParams();
     if (safeRedirect) keep.set('redirect', safeRedirect);
@@ -513,31 +700,36 @@ async function bootstrapSession() {
     const qs = keep.toString();
     history.replaceState({}, '', location.pathname + (qs ? '?' + qs : ''));
     await fullSignOut();
-    handlingSignOut = false;
-    initialAuthHandled = true;
     showView('signin');
     return;
   }
 
-  if (bridgeToken) return;
+  if (bridgeToken) {
+    document.getElementById('checking-msg').textContent = 'Completing sign-in…';
+    try {
+      const fb = await ensureAuthListener();
+      await fb.signInWithCustomToken(fb.auth, bridgeToken);
+    } catch (err) {
+      showView('signin');
+      setError('signin-error', friendlyError(err?.code) || 'Sign-in link expired or invalid. Please try again.');
+    }
+    return;
+  }
 
-  const ctrl = new AbortController();
-  const abortId = setTimeout(() => ctrl.abort(), 4000);
+  // Fast path: check __session cookie directly — zero Firebase JS download!
+  let networkError = false;
   try {
-    const res = await fetch('https://api.akn.me.uk/auth/session/refresh', {
+    const res = await fetchWithTimeout(`${API}/auth/session/refresh`, {
       method: 'POST',
       credentials: 'include',
-      signal: ctrl.signal,
-    });
+    }, 4000);
     if (res.ok) {
       const session = await res.json();
       if (session?.authenticated) {
-        initialAuthHandled = true;
         if (safeRedirect) {
           const project = projectFor(safeRedirect);
           if (!hasProjectAccess(session, project)) {
-            const detail = document.getElementById('rejected-detail');
-            if (detail) detail.textContent = `Your account does not have access to ${project}.`;
+            document.getElementById('rejected-detail').textContent = `Your account does not have access to ${PROJECT_LABELS[project] || project}.`;
             showView('rejected');
             return;
           }
@@ -546,164 +738,182 @@ async function bootstrapSession() {
         return;
       }
     }
-  } catch { /* fall through to Firebase auth check */ }
-  finally { clearTimeout(abortId); }
-
-  if (!initialAuthHandled && !bridgeFailed) {
-    if (firebaseResolved && !auth.currentUser) {
-      initialAuthHandled = true;
-      showView('signin');
-    } else if (!firebaseFallbackTimer) {
-      firebaseFallbackTimer = setTimeout(() => {
-        if (!initialAuthHandled && !bridgeFailed && !auth.currentUser) {
-          initialAuthHandled = true;
-          showView('signin');
-        }
-      }, 2500);
-    }
+  } catch {
+    networkError = true;
   }
-}
 
-onAuthStateChanged(auth, user => {
-  firebaseResolved = true;
-  if (handlingSignOut) return;
-  if (user) {
-    if (firebaseFallbackTimer) { clearTimeout(firebaseFallbackTimer); firebaseFallbackTimer = null; }
-    if (initialAuthHandled) return;
-    initialAuthHandled = true;
-    handleSignedIn(user);
+  if (networkError) {
+    showView('offline');
     return;
   }
-  if (!initialAuthHandled && firebaseFallbackTimer && !bridgeToken && !bridgeFailed) {
-    clearTimeout(firebaseFallbackTimer);
-    firebaseFallbackTimer = null;
-    initialAuthHandled = true;
-    showView('signin');
-  }
+
+  // Not authenticated via __session — show sign-in immediately, then check
+  // Firebase Auth only if the user might still have a persisted client session.
+  showView('signin');
+}
+
+bootstrap();
+
+// Retry / offline
+document.getElementById('btn-retry').addEventListener('click', () => {
+  showView('checking');
+  bootstrap();
+});
+document.getElementById('btn-offline-signin').addEventListener('click', () => showView('signin'));
+
+// Password toggle
+document.getElementById('btn-pw-toggle').addEventListener('click', () => {
+  const inp = document.getElementById('password');
+  const btn = document.getElementById('btn-pw-toggle');
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  btn.textContent = show ? 'Hide' : 'Show';
+  btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
 });
 
-bootstrapSession();
-
-// Sign in
-document.getElementById('btn-signin').addEventListener('click', async () => {
+// Email / password sign-in
+document.getElementById('signin-form').addEventListener('submit', async e => {
+  e.preventDefault();
   const email = document.getElementById('email').value.trim();
   const password = document.getElementById('password').value;
   setError('signin-error', '');
-  if (!email || !password) return setError('signin-error', 'Fill in both fields');
+  if (!email || !password) return setError('signin-error', 'Enter both your email and password.');
   const btn = document.getElementById('btn-signin');
   btn.disabled = true;
+  btn.textContent = 'Signing in…';
   try {
-    await signInWithEmailAndPassword(auth, email, password);
-  } catch (e) { btn.disabled = false; setError('signin-error', friendlyError(e.code)); }
-});
-document.getElementById('password').addEventListener('keydown', e => {
-  if (e.key === 'Enter') document.getElementById('btn-signin').click();
+    const fb = await ensureAuthListener();
+    await fb.signInWithEmailAndPassword(fb.auth, email, password);
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = 'Sign in';
+    setError('signin-error', friendlyError(err?.code));
+  }
 });
 
 // Google
 document.getElementById('btn-google').addEventListener('click', async () => {
-  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
-  catch (e) { setError('signin-error', friendlyError(e.code)); }
+  setError('signin-error', '');
+  try {
+    const fb = await ensureAuthListener();
+    await fb.signInWithPopup(fb.auth, new fb.GoogleAuthProvider());
+  } catch (err) {
+    const msg = friendlyError(err?.code);
+    if (msg) setError('signin-error', msg);
+  }
 });
 
-// Phone
-let confirmationResult = null, recaptchaVerifier = null;
-// Providers configured in Zitadel. Each button goes STRAIGHT to that provider —
-// /auth/bridge/zitadel/start mints an idp_intent server-side and 302s to
-// accounts.google.com / linkedin.com / github.com, so auth.akn.me.uk is only an
-// invisible redirect hop and this page stays the only login UI.
-//
-// Adding a provider: configure it in Zitadel, add one line to IDP_ALIASES in
-// lib/bridge/providers.js, add a button here.
-// Apple goes through Zitadel too, not Firebase's OAuthProvider('apple.com'):
-// Firebase's Apple provider was enabled with no clientId, so that button threw
-// on every click. Zitadel holds the Services ID / key and is where every other
-// provider already lives.
-for (const [btn, idp] of [['btn-linkedin', 'linkedin'], ['btn-github', 'github'], ['btn-apple', 'apple']]) {
-  document.getElementById(btn).addEventListener('click', () => {
+// Zitadel-backed providers & Steam
+for (const [btnId, idp] of [['btn-linkedin', 'linkedin'], ['btn-github', 'github'], ['btn-apple', 'apple']]) {
+  document.getElementById(btnId).addEventListener('click', () => {
     const dest = safeRedirect || 'https://akn.me.uk';
-    location.href = 'https://api.akn.me.uk/auth/bridge/zitadel/start?idp=' + idp +
-      '&redirect=' + encodeURIComponent(dest);
+    location.href = `${API}/auth/bridge/zitadel/start?idp=${idp}&redirect=${encodeURIComponent(dest)}`;
   });
 }
-
 document.getElementById('btn-steam').addEventListener('click', () => {
   const dest = safeRedirect || 'https://akn.me.uk';
-  location.href = 'https://api.akn.me.uk/auth/bridge/steam/start?redirect=' + encodeURIComponent(dest);
+  location.href = `${API}/auth/bridge/steam/start?redirect=${encodeURIComponent(dest)}`;
 });
 
-document.getElementById('btn-phone').addEventListener('click', () => {
+// Phone sign-in (lazy-loads Firebase Auth only on click)
+let confirmationResult = null;
+let recaptchaVerifier = null;
+document.getElementById('btn-phone').addEventListener('click', async () => {
   showView('phone');
-  if (!recaptchaVerifier)
-    recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', { size: 'invisible' });
+  setError('phone-error', '');
+  document.getElementById('phone-input').focus();
 });
 document.getElementById('link-phone-back').addEventListener('click', () => showView('signin'));
+document.getElementById('phone-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-send-otp').click(); }
+});
+document.getElementById('otp-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-verify-otp').click(); }
+});
 document.getElementById('btn-send-otp').addEventListener('click', async () => {
   const phone = document.getElementById('phone-input').value.trim();
   setError('phone-error', '');
-  if (!phone) return setError('phone-error', 'Enter a phone number');
+  if (!phone) return setError('phone-error', 'Enter a phone number.');
   const btn = document.getElementById('btn-send-otp');
   btn.disabled = true;
+  btn.textContent = 'Sending…';
   try {
-    confirmationResult = await signInWithPhoneNumber(auth, phone, recaptchaVerifier);
+    const fb = await ensureAuthListener();
+    if (!recaptchaVerifier) {
+      recaptchaVerifier = new fb.RecaptchaVerifier(fb.auth, 'recaptcha-container', { size: 'invisible' });
+    }
+    confirmationResult = await fb.signInWithPhoneNumber(fb.auth, phone, recaptchaVerifier);
     document.getElementById('phone-group').style.display = 'none';
     document.getElementById('otp-group').style.display = '';
     document.getElementById('otp-input').focus();
-  } catch (e) { btn.disabled = false; setError('phone-error', friendlyError(e.code)); }
+  } catch (err) {
+    try { recaptchaVerifier?.clear(); } catch {}
+    recaptchaVerifier = null;
+    btn.disabled = false;
+    btn.textContent = 'Send code';
+    setError('phone-error', friendlyError(err?.code));
+  }
 });
 document.getElementById('btn-verify-otp').addEventListener('click', async () => {
   const code = document.getElementById('otp-input').value.trim();
   setError('phone-error', '');
-  if (!code) return setError('phone-error', 'Enter the code');
+  if (!code) return setError('phone-error', 'Enter the 6-digit code.');
   const btn = document.getElementById('btn-verify-otp');
   btn.disabled = true;
-  try { await confirmationResult.confirm(code); }
-  catch (e) { btn.disabled = false; setError('phone-error', friendlyError(e.code)); }
+  btn.textContent = 'Verifying…';
+  try {
+    await confirmationResult.confirm(code);
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = 'Verify & sign in';
+    setError('phone-error', friendlyError(err?.code));
+  }
 });
 
-
-// OTP Sign In
-document.getElementById('link-to-otp').addEventListener('click', () => showView('signin-otp'));
+// Email OTP sign-in
+document.getElementById('link-to-otp').addEventListener('click', () => {
+  showView('signin-otp');
+  document.getElementById('otp-signin-email').focus();
+});
 document.getElementById('link-otp-back').addEventListener('click', () => showView('signin'));
+document.getElementById('otp-signin-email').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-send-signin-otp').click(); }
+});
+document.getElementById('otp-signin-code').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-verify-signin-otp').click(); }
+});
 
 let otpSignInSent = false;
 let otpSignInEmail = '';
 
 document.getElementById('btn-send-signin-otp').addEventListener('click', async () => {
   const email = document.getElementById('otp-signin-email').value.trim();
-  if (!email || !email.includes('@')) {
-    setError('otp-signin-error', 'Please enter a valid email');
-    return;
-  }
-  
+  if (!email || !email.includes('@')) return setError('otp-signin-error', 'Enter a valid email address.');
   const btn = document.getElementById('btn-send-signin-otp');
   btn.disabled = true;
-  btn.textContent = 'Sending...';
+  btn.textContent = 'Sending…';
   setError('otp-signin-error', '');
   document.getElementById('otp-signin-success').textContent = '';
-  
   try {
-    const res = await fetch('https://api.akn.me.uk/auth/otp/send', {
+    const res = await fetchWithTimeout(`${API}/auth/otp/send`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, purpose: 'signin' }),
-    });
-    
-    const data = await res.json();
-    
+    }, 10000);
+    const data = await res.json().catch(() => ({}));
     if (res.ok) {
-      document.getElementById('otp-signin-success').textContent = '✓ Code sent to ' + email;
+      document.getElementById('otp-signin-success').textContent = `Code sent to ${email}.`;
       document.getElementById('otp-signin-verify').style.display = 'block';
       document.getElementById('otp-signin-code').focus();
       otpSignInSent = true;
       otpSignInEmail = email;
       btn.textContent = 'Resend code';
     } else {
-      setError('otp-signin-error', data.error || 'Failed to send code');
+      setError('otp-signin-error', data.error || 'Failed to send code.');
       btn.textContent = 'Send code';
     }
   } catch (err) {
-    setError('otp-signin-error', 'Network error: ' + err.message);
+    setError('otp-signin-error', 'Network error — please try again.');
     btn.textContent = 'Send code';
   } finally {
     btn.disabled = false;
@@ -712,107 +922,85 @@ document.getElementById('btn-send-signin-otp').addEventListener('click', async (
 
 document.getElementById('btn-verify-signin-otp').addEventListener('click', async () => {
   const otp = document.getElementById('otp-signin-code').value.trim();
-  
-  if (!otpSignInSent || !otpSignInEmail) {
-    setError('otp-signin-error', 'Please send a code first');
-    return;
-  }
-  
-  if (!otp || otp.length !== 6) {
-    setError('otp-signin-error', 'Please enter the 6-digit code');
-    return;
-  }
-  
+  if (!otpSignInSent || !otpSignInEmail) return setError('otp-signin-error', 'Send a code first.');
+  if (!/^\d{6}$/.test(otp)) return setError('otp-signin-error', 'Enter the 6-digit code.');
   const btn = document.getElementById('btn-verify-signin-otp');
   btn.disabled = true;
-  btn.textContent = 'Verifying...';
+  btn.textContent = 'Verifying…';
   setError('otp-signin-error', '');
-  
   try {
-    // Verify OTP
-    const verifyRes = await fetch('https://api.akn.me.uk/auth/otp/verify', {
+    const verifyRes = await fetchWithTimeout(`${API}/auth/otp/verify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: otpSignInEmail, otp, purpose: 'signin' }),
-    });
-    
-    const verifyData = await verifyRes.json();
-    
+    }, 10000);
+    const verifyData = await verifyRes.json().catch(() => ({}));
     if (!verifyRes.ok || !verifyData.valid) {
-      setError('otp-signin-error', verifyData.error || 'Invalid code');
+      setError('otp-signin-error', verifyData.error || 'Invalid code.');
       btn.disabled = false;
-      btn.textContent = 'Verify & Sign In';
+      btn.textContent = 'Verify & sign in';
       return;
     }
-    
-    // OTP verified! Now get or create custom token
-    const tokenRes = await fetch('https://api.akn.me.uk/auth/otp/sign-in', {
+    const tokenRes = await fetchWithTimeout(`${API}/auth/otp/sign-in`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: otpSignInEmail, otp }),
-    });
-    
-    const tokenData = await tokenRes.json();
-    
-    if (!tokenRes.ok) {
-      setError('otp-signin-error', tokenData.error || 'Sign-in failed');
+    }, 10000);
+    const tokenData = await tokenRes.json().catch(() => ({}));
+    if (!tokenRes.ok || !tokenData.customToken) {
+      setError('otp-signin-error', tokenData.error || 'Sign-in failed.');
       btn.disabled = false;
-      btn.textContent = 'Verify & Sign In';
+      btn.textContent = 'Verify & sign in';
       return;
     }
-    
-    // Sign in with custom token (onAuthStateChanged drives handleSignedIn).
-    await signInWithCustomToken(auth, tokenData.customToken);
-    
-    document.getElementById('otp-signin-success').textContent = '✓ Signed in!';
-    
+    const fb = await ensureAuthListener();
+    await fb.signInWithCustomToken(fb.auth, tokenData.customToken);
+    document.getElementById('otp-signin-success').textContent = 'Signed in.';
   } catch (err) {
-    setError('otp-signin-error', 'Error: ' + err.message);
+    setError('otp-signin-error', 'Network error — please try again.');
     btn.disabled = false;
-    btn.textContent = 'Verify & Sign In';
+    btn.textContent = 'Verify & sign in';
   }
 });
 
 // Request access
-document.getElementById('link-to-request').addEventListener('click', () => showView('request'));
+document.getElementById('link-to-request').addEventListener('click', () => {
+  showView('request');
+  document.getElementById('req-email').focus();
+});
 document.getElementById('link-req-back').addEventListener('click', () => showView('signin'));
+document.getElementById('req-otp').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-request').click(); }
+});
 
-// Send OTP for request access
 let requestOtpSent = false;
 document.getElementById('btn-send-request-otp').addEventListener('click', async () => {
   const email = document.getElementById('req-email').value.trim();
-  if (!email || !email.includes('@')) {
-    setError('request-error', 'Please enter a valid email first');
-    return;
-  }
-  
+  if (!email || !email.includes('@')) return setError('request-error', 'Enter a valid email first.');
   const btn = document.getElementById('btn-send-request-otp');
   btn.disabled = true;
-  btn.textContent = 'Sending...';
+  btn.textContent = 'Sending…';
   setError('request-error', '');
   document.getElementById('request-success').textContent = '';
-  
   try {
-    const res = await fetch('https://api.akn.me.uk/auth/otp/send', {
+    const res = await fetchWithTimeout(`${API}/auth/otp/send`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, purpose: 'request-access' }),
-    });
-    
-    const data = await res.json();
-    
+    }, 10000);
+    const data = await res.json().catch(() => ({}));
     if (res.ok) {
-      document.getElementById('request-success').textContent = '✓ Code sent to ' + email;
+      document.getElementById('request-success').textContent = `Code sent to ${email}.`;
       document.getElementById('otp-input-group').style.display = 'block';
       document.getElementById('req-otp').focus();
       requestOtpSent = true;
       btn.textContent = 'Resend code';
     } else {
-      setError('request-error', data.error || 'Failed to send code');
+      setError('request-error', data.error || 'Failed to send code.');
       btn.textContent = 'Send verification code';
     }
-  } catch (err) {
-    setError('request-error', 'Network error: ' + err.message);
+  } catch {
+    setError('request-error', 'Network error — please try again.');
     btn.textContent = 'Send verification code';
   } finally {
     btn.disabled = false;
@@ -822,39 +1010,27 @@ document.getElementById('btn-send-request-otp').addEventListener('click', async 
 document.getElementById('btn-request').addEventListener('click', async () => {
   const email = document.getElementById('req-email').value.trim();
   const name = document.getElementById('req-name').value.trim();
-  const reason = document.getElementById('req-reason').value.trim();
   const otp = document.getElementById('req-otp').value.trim();
-  
   setError('request-error', '');
   document.getElementById('request-success').textContent = '';
-  
-  if (!email) return setError('request-error', 'Email is required');
-  if (!requestOtpSent) return setError('request-error', 'Please verify your email first');
-  if (!otp || otp.length !== 6) return setError('request-error', 'Please enter the 6-digit code');
-  
+  if (!email) return setError('request-error', 'Email is required.');
+  if (!requestOtpSent) return setError('request-error', 'Verify your email first.');
+  if (!/^\d{6}$/.test(otp)) return setError('request-error', 'Enter the 6-digit code.');
   const btn = document.getElementById('btn-request');
   btn.disabled = true;
-  btn.textContent = 'Verifying...';
-  
+  btn.textContent = 'Verifying…';
   try {
-    // Verify OTP — for purpose 'request-access', the backend consumes the code,
-    // creates the pending person record, and notifies the admin directly.
-    const verifyRes = await fetch('https://api.akn.me.uk/auth/otp/verify', {
+    const verifyRes = await fetchWithTimeout(`${API}/auth/otp/verify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, name, otp, purpose: 'request-access' }),
-    });
-    
-    const verifyData = await verifyRes.json();
-    
+    }, 10000);
+    const verifyData = await verifyRes.json().catch(() => ({}));
     if (!verifyRes.ok || !verifyData.valid) {
-      setError('request-error', verifyData.error || 'Invalid code');
-      btn.disabled = false;
-      btn.textContent = 'Send Request';
+      setError('request-error', verifyData.error || 'Invalid code.');
       return;
     }
-    
-    document.getElementById('request-success').textContent = "✓ Request sent — you'll hear back soon";
+    document.getElementById('request-success').textContent = "Request sent — you'll hear back soon.";
     document.getElementById('req-email').value = '';
     document.getElementById('req-name').value = '';
     document.getElementById('req-reason').value = '';
@@ -862,20 +1038,17 @@ document.getElementById('btn-request').addEventListener('click', async () => {
     document.getElementById('otp-input-group').style.display = 'none';
     requestOtpSent = false;
     document.getElementById('btn-send-request-otp').textContent = 'Send verification code';
-    
-  } catch (err) {
-    setError('request-error', 'Error: ' + err.message);
+  } catch {
+    setError('request-error', 'Network error — please try again.');
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Send Request';
+    btn.textContent = 'Send request';
   }
 });
 
-// Pending/rejected/signed-in logout
+// Sign-out handlers
 async function handleSignOutClick() {
-  handlingSignOut = true;
   await fullSignOut();
-  handlingSignOut = false;
   showView('signin');
 }
 document.getElementById('btn-pending-logout').addEventListener('click', handleSignOutClick);
@@ -884,19 +1057,19 @@ document.getElementById('btn-signedin-logout').addEventListener('click', handleS
 
 function friendlyError(code) {
   return ({
-    'auth/invalid-email': 'Invalid email address',
-    'auth/user-not-found': 'No account with that email',
-    'auth/wrong-password': 'Incorrect password',
-    'auth/invalid-credential': 'Incorrect email or password',
-    'auth/weak-password': 'Password is too weak',
-    'auth/too-many-requests': 'Too many attempts — try again later',
-    'auth/invalid-phone-number': 'Invalid phone number — use international format',
-    'auth/invalid-verification-code': 'Incorrect code',
+    'auth/invalid-email': 'Invalid email address.',
+    'auth/user-not-found': 'No account with that email.',
+    'auth/wrong-password': 'Incorrect password.',
+    'auth/invalid-credential': 'Incorrect email or password.',
+    'auth/weak-password': 'Password is too weak.',
+    'auth/too-many-requests': 'Too many attempts — try again later.',
+    'auth/invalid-phone-number': 'Use international format, e.g. +447700900000.',
+    'auth/invalid-verification-code': 'Incorrect code.',
+    'auth/popup-blocked': 'Popup was blocked by your browser.',
     'auth/popup-closed-by-user': '',
     'auth/cancelled-popup-request': '',
-  })[code] || 'Something went wrong';
+  })[code] ?? 'Something went wrong.';
 }
 </script>
 </body>
 </html>
-

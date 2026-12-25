@@ -5,469 +5,629 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin — akn.id</title>
 <link rel="icon" href="https://akn.me.uk/favicon.ico">
-<link rel="stylesheet" href="/akn.css">
+<link rel="preconnect" href="https://api.akn.me.uk" crossorigin>
+<link rel="stylesheet" href="/akn.css?v=2">
 <style>
-/* Page-specific. The shared tokens and shell come from akn.css; the admin
-   panel keeps its own denser .btn, .card and .page because it is a table
-   view, not a form page, and those differences are deliberate. */
-.topbar { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 32px; background: rgba(12,12,20,0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--card-border); }
-.topbar-right { display: flex; gap: 16px; align-items: center; font-size: 12px; color: var(--text-muted); flex-shrink: 0; }
-.topbar-right a { color: var(--btn-color); text-decoration: none; }
-#btn-signout { white-space: nowrap; }
-@media (max-width: 560px) {
-  .topbar { padding: 14px 16px; }
-  .topbar-right { gap: 10px; }
-  #admin-name { display: none; }
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 22px;
 }
-.page { max-width: 900px; margin: 0 auto; padding: 32px 24px 80px; }
-h1 { font-size: 1.2rem; font-weight: 500; margin-bottom: 4px; }
-.page-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 36px; }
-.tabs { display: flex; gap: 4px; margin-bottom: 28px; border-bottom: 1px solid var(--card-border); }
-.tab { padding: 8px 16px; font-size: 13px; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; border-top: none; border-left: none; border-right: none; font-family: inherit; transition: color 0.2s; }
-.tab.active { color: var(--btn-color); border-bottom-color: var(--btn-color); }
+@media (max-width: 700px) { .stat-grid { grid-template-columns: repeat(2, 1fr); } }
+.stat-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+}
+.stat-num { font-size: 1.6rem; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.stat-num.accent { color: var(--accent-strong); }
+.stat-num.warn { color: var(--warn); }
+.stat-num.ok { color: var(--ok); }
+.stat-label { font-size: 12px; color: var(--text-muted); margin-top: 5px; }
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.toolbar-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--card-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  padding: 9px 15px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  font-family: inherit;
+  white-space: nowrap;
+  transition: color 0.15s, border-color 0.15s;
+}
+.tab:hover { color: var(--text-secondary); }
+.tab.active { color: var(--accent-strong); border-bottom-color: var(--accent); }
 .tab-panel { display: none; }
 .tab-panel.active { display: block; }
-.person-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--card-border); flex-wrap: wrap; cursor: pointer; transition: background 0.15s; }
+
+.filter-bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.filter-bar input[type="search"] { flex: 1; min-width: 190px; }
+.pill-group { display: flex; gap: 4px; flex-wrap: wrap; }
+.pill-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  font-family: inherit;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.pill-btn:hover { color: var(--text); border-color: var(--card-border-strong); }
+.pill-btn.active { background: var(--btn-bg); color: var(--accent-strong); border-color: var(--btn-border); }
+
+.person-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--card-border);
+  flex-wrap: wrap;
+  cursor: pointer;
+  transition: background 0.12s;
+}
 .person-row:last-child { border-bottom: none; }
-.person-row:hover { background: rgba(255,255,255,0.02); }
-.person-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--btn-bg); border: 1px solid var(--btn-border); display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--btn-color); flex-shrink: 0; overflow: hidden; }
+.person-row:hover { background: rgba(255, 255, 255, 0.03); }
+.person-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--btn-bg);
+  border: 1px solid var(--btn-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-strong);
+  flex-shrink: 0;
+  overflow: hidden;
+}
 .person-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.person-info { flex: 1; min-width: 0; }
-.person-name { font-size: 13px; font-weight: 500; }
-.person-email { font-size: 12px; color: var(--text-muted); }
-.person-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
-.actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
-.badge-rejected { background: rgba(252,165,165,0.1); color: #fca5a5; border: 1px solid rgba(252,165,165,0.2); }
-.badge-admin { background: rgba(167,139,250,0.12); color: #a78bfa; border: 1px solid rgba(167,139,250,0.2); }
-.btn { background: var(--btn-bg); color: var(--btn-color); border: 1px solid var(--btn-border); border-radius: 7px; padding: 5px 12px; font-size: 12px; font-family: inherit; cursor: pointer; transition: background 0.2s; }
-.btn:hover { background: rgba(167,139,250,0.25); }
-.btn:disabled { opacity: 0.4; cursor: default; }
-.btn-approve { background: rgba(110,231,183,0.1); color: #6ee7b7; border-color: rgba(110,231,183,0.25); }
-.btn-approve:hover { background: rgba(110,231,183,0.18); }
-.btn-reject { background: rgba(252,165,165,0.08); color: #fca5a5; border-color: rgba(252,165,165,0.2); }
-.btn-reject:hover { background: rgba(252,165,165,0.15); }
-.btn-danger { background: rgba(252,165,165,0.08); color: #fca5a5; border-color: rgba(252,165,165,0.2); font-size: 12px; }
-.btn-danger:hover { background: rgba(252,165,165,0.15); }
-.card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 14px; overflow: hidden; }
-.empty { padding: 32px; text-align: center; font-size: 13px; color: var(--text-muted); }
-input, select { width: 100%; background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 9px; padding: 9px 12px; color: var(--text); font-size: 13px; font-family: inherit; outline: none; transition: border-color 0.2s; }
-input:focus, select:focus { border-color: var(--input-focus); }
-.create-form { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 14px; padding: 20px; }
-.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-@media (max-width: 500px) { .form-row { grid-template-columns: 1fr; } }
-.msg { font-size: 12px; margin-top: 10px; min-height: 16px; }
-.msg-ok { color: #6ee7b7; }
-.msg-err { color: #fca5a5; }
-.tag-input-wrap { display: flex; flex-wrap: wrap; gap: 6px; background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 9px; padding: 7px 10px; cursor: text; }
+.person-info { flex: 1; min-width: 160px; }
+.person-name { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.person-email { font-size: 12.5px; color: var(--text-secondary); }
+.person-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+.actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; flex-wrap: wrap; }
+
+.tag-input-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  cursor: text;
+}
 .tag-input-wrap:focus-within { border-color: var(--input-focus); }
-.tag { display: flex; align-items: center; gap: 4px; background: var(--btn-bg); color: var(--btn-color); border: 1px solid var(--btn-border); border-radius: 20px; padding: 2px 8px; font-size: 12px; }
-.tag button { background: none; border: none; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; padding: 0; opacity: 0.6; }
-.tag-input { background: none; border: none; outline: none; color: var(--text); font-size: 13px; font-family: inherit; min-width: 80px; flex: 1; padding: 2px 0; }
-.stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 32px; }
-@media (max-width: 500px) { .stat-grid { grid-template-columns: 1fr 1fr; } }
-.stat-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 16px; }
-.stat-num { font-size: 1.6rem; font-weight: 500; color: var(--btn-color); }
-.stat-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
-/* Modal */
-.overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; display: none; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow-y: auto; }
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--btn-bg);
+  color: var(--accent-strong);
+  border: 1px solid var(--btn-border);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 12px;
+}
+.tag button { background: none; border: none; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; padding: 0; opacity: 0.7; }
+.tag button:hover { opacity: 1; }
+.tag-input {
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-size: 13px;
+  font-family: inherit;
+  min-width: 90px;
+  flex: 1;
+  padding: 2px 0;
+}
+
+.tag-static {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  border: 1px solid var(--card-border-strong);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 12px;
+}
+.tag-derived { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-border); }
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.readonly-stack {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px dashed var(--card-border-strong);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+}
+.msg { font-size: 12.5px; margin-top: 8px; min-height: 0; }
+.msg:empty { display: none; }
+.msg-ok { color: var(--ok); }
+.msg-err { color: var(--danger); }
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 36px 14px;
+  overflow-y: auto;
+}
 .overlay.open { display: flex; }
-.modal { background: #13131f; border: 1px solid var(--card-border); border-radius: 18px; padding: 28px; width: 100%; max-width: 560px; }
-.modal-title { font-size: 1rem; font-weight: 500; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
-.modal-close { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 18px; line-height: 1; }
-.modal-close:hover { color: var(--text); }
-.modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
-.identity-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--card-border); font-size: 12px; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--card-border-strong);
+  border-radius: 18px;
+  padding: 24px;
+  width: 100%;
+  max-width: 600px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+}
+.modal-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-bottom: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.modal-close {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 20px;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.modal-close:hover { color: var(--text); background: var(--card-bg-hover); }
+.modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
+
+.identity-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--card-border);
+  font-size: 12.5px;
+}
 .identity-row:last-child { border-bottom: none; }
-.identity-uid { font-family: monospace; font-size: 11px; color: var(--text-muted); flex: 1; overflow: hidden; text-overflow: ellipsis; }
-/* The provider is the one thing you actually scan this list for, so it leads
-   and is the only element at full contrast. */
 .identity-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .identity-provider { font-size: 13px; font-weight: 500; color: var(--text); }
-.identity-meta { font-size: 11px; color: var(--text-muted); display: flex; gap: 8px; flex-wrap: wrap; }
-/* Affiliations and derived grants are READ-ONLY, and they have to look it.
-   The whole point of the split is that one box is a decision you are making and
-   the other is a fact you are being shown; if they render the same, the
-   distinction survives only in the reader's memory. So: no purple (which means
-   "editable" everywhere else here), no × button, muted border. */
-.tag-static { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,0.04); color: var(--text-muted); border: 1px solid var(--card-border); border-radius: 20px; padding: 2px 9px; font-size: 12px; }
-.tag-static .cnt { font-size: 10px; opacity: 0.6; font-variant-numeric: tabular-nums; }
-.tag-derived { background: rgba(110,231,183,0.08); color: #6ee7b7; border-color: rgba(110,231,183,0.2); }
-.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
-.readonly-box { background: rgba(255,255,255,0.02); border: 1px dashed var(--card-border); border-radius: 9px; padding: 10px; }
-.hint { font-size: 11px; color: var(--text-muted); margin-top: 5px; line-height: 1.5; }
-.hint code { font-family: ui-monospace, monospace; color: var(--btn-color); }
-.rule-row { padding: 12px 16px; border-bottom: 1px solid var(--card-border); }
-.rule-row:last-child { border-bottom: none; }
+.identity-meta { font-size: 11.5px; color: var(--text-muted); display: flex; gap: 8px; flex-wrap: wrap; }
+.identity-sub { font-family: ui-monospace, monospace; opacity: 0.75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px; }
+
+.rule-row, .attempt-row {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--card-border);
+}
+.rule-row:last-child, .attempt-row:last-child { border-bottom: none; }
 .rule-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.rule-name { font-size: 13px; font-weight: 500; flex: 1; min-width: 0; }
-.rule-body { font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.6; }
-.badge-off { background: rgba(255,255,255,0.05); color: var(--text-muted); border: 1px solid var(--card-border); }
-.badge-warn { background: rgba(251,191,36,0.12); color: #fbbf24; border: 1px solid rgba(251,191,36,0.2); }
-.picker { max-height: 190px; overflow-y: auto; background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 9px; padding: 6px; }
-.picker label { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; font-size: 12px; color: var(--text); cursor: pointer; letter-spacing: 0; text-transform: none; margin: 0; }
-.picker label:hover { background: rgba(255,255,255,0.04); }
-.picker input[type=checkbox] { width: auto; margin: 0; flex-shrink: 0; }
-.picker .cnt { margin-left: auto; font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.identity-sub { font-family: monospace; opacity: 0.65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.rule-name { font-size: 13.5px; font-weight: 600; flex: 1; min-width: 0; color: var(--text); }
+.rule-body { font-size: 12px; color: var(--text-secondary); margin-top: 6px; line-height: 1.5; }
+
+.picker {
+  max-height: 190px;
+  overflow-y: auto;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-sm);
+  padding: 6px;
+}
+.picker label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  color: var(--text);
+  cursor: pointer;
+  margin: 0;
+}
+.picker label:hover { background: rgba(255, 255, 255, 0.05); }
+.picker input[type="checkbox"] { width: auto; margin: 0; flex-shrink: 0; }
+.picker .cnt { margin-left: auto; font-size: 11.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { #admin-name { display: none; } }
 </style>
 </head>
-<body>
-<div class="topbar">
-  <div class="topbar-left">
-    <a class="wordmark" href="https://akn.me.uk">
-      <img src="https://akn.me.uk/android-chrome-192x192.png" alt="">
-      <span>akn.id</span>
-    </a>
-    <nav class="nav">
-      <a href="/account">Account</a>
-      <a href="/card">Card</a>
-      <a href="/admin" aria-current="page">Admin</a>
-    </nav>
-  </div>
-  <div class="topbar-right">
-    <span id="admin-name"></span>
-    <button id="btn-signout" style="background:none;border:none;cursor:pointer;font-family:inherit;font-size:12px;color:var(--text-muted)">Sign Out</button>
-  </div>
-</div>
+<body class="wide">
 
-<div class="page" id="page" style="display:none">
-  <h1>People</h1>
-  <div class="page-sub">Identity & access management</div>
-
-  <div class="stat-grid">
-    <div class="stat-card"><div class="stat-num" id="stat-total">—</div><div class="stat-label">Total People</div></div>
-    <div class="stat-card"><div class="stat-num" id="stat-pending">—</div><div class="stat-label">Pending</div></div>
-    <div class="stat-card"><div class="stat-num" id="stat-approved">—</div><div class="stat-label">Approved</div></div>
-  </div>
-
-  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:20px">
-    <button class="btn" id="btn-sync-firebase">Sync All Firebase Users</button>
-    <button class="btn" id="btn-sync-carddav">Sync CardDAV Contacts</button>
-    <span class="msg" id="sync-msg" style="margin:0"></span>
-  </div>
-
-  <div class="tabs">
-    <button class="tab active" data-tab="people">All People</button>
-    <button class="tab" data-tab="pending">Pending</button>
-    <button class="tab" data-tab="create">Create Person</button>
-    <button class="tab" data-tab="rules">Rules</button>
-  </div>
-
-  <div class="tab-panel active" id="tab-people">
-    <div class="card" id="people-list"><div class="empty">Loading…</div></div>
-  </div>
-
-  <div class="tab-panel" id="tab-pending">
-    <div class="card" id="pending-list"><div class="empty">Loading…</div></div>
-  </div>
-
-  <div class="tab-panel" id="tab-create">
-    <div class="create-form">
-      <div class="section-title">Create Person</div>
-      <div class="form-row">
-        <div class="field"><label>Name *</label><input type="text" id="c-name" placeholder="Full name" /></div>
-        <div class="field"><label>Email</label><input type="email" id="c-email" placeholder="person@example.com" /></div>
-      </div>
-      <div class="form-row">
-        <div class="field"><label>Status</label>
-          <select id="c-status"><option value="pending">Pending</option><option value="approved">Approved</option></select>
-        </div>
-        <div class="field"><label>Role</label>
-          <select id="c-role"><option value="user">User</option><option value="admin">Admin</option></select>
-        </div>
-      </div>
-      <div class="field">
-        <label>Projects</label>
-        <div class="tag-input-wrap" id="c-projects-wrap">
-          <input class="tag-input" id="c-projects-input" placeholder="Type project and press Enter" />
-        </div>
-      </div>
-      <div class="field">
-        <label>Entitlements</label>
-        <div class="tag-input-wrap" id="c-entitlements-wrap">
-          <input class="tag-input" id="c-entitlements-input" placeholder="cloud:share…" />
-        </div>
-        <div class="hint"><code>app:permission</code>. Affiliations come from bonds, not from here.</div>
-      </div>
-      <button class="btn" id="btn-create-person" style="margin-top:8px">Create Person</button>
-      <div class="msg" id="create-msg"></div>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-left">
+      <a class="wordmark" href="https://akn.me.uk">
+        <img src="https://akn.me.uk/android-chrome-192x192.png" alt="">
+        <span>akn.id</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="/account">Account</a>
+        <a href="/card">Card</a>
+        <a href="/admin" aria-current="page">Admin</a>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <span id="admin-name" style="font-size:12.5px;color:var(--text-secondary)"></span>
+      <button type="button" class="signout-btn" id="btn-signout">Sign out</button>
     </div>
   </div>
+</header>
 
-  <div class="tab-panel" id="tab-rules">
-    <div class="card" style="padding:20px;margin-bottom:20px">
-      <div class="section-title">Bonds Live Resolver &amp; Simulator</div>
-      <div id="sim-health" style="font-size:12px;color:var(--text-muted);margin-bottom:12px">Loading index status…</div>
-      <div class="form-row">
-        <div class="field" style="flex:2">
-          <label>Identifier (email, E.164 phone, or social handle/URL)</label>
-          <input type="text" id="sim-identity" placeholder="email, +44… phone, linkedin/instagram/github handle or URL" />
-        </div>
-        <div class="field" style="max-width:160px">
-          <label>Type</label>
-          <select id="sim-type">
-            <option value="auto">auto</option>
-            <option value="phone">phone</option>
-            <option value="email">email</option>
-            <option value="social">social</option>
-          </select>
-        </div>
+<main class="page">
+  <div id="skeleton-state">
+    <div class="skeleton skeleton-line w40" style="height:28px"></div>
+    <div class="stat-grid" style="margin-top:20px">
+      <div class="skeleton" style="height:82px;border-radius:11px"></div>
+      <div class="skeleton" style="height:82px;border-radius:11px"></div>
+      <div class="skeleton" style="height:82px;border-radius:11px"></div>
+      <div class="skeleton" style="height:82px;border-radius:11px"></div>
+    </div>
+    <div class="skeleton skeleton-card" style="height:240px"></div>
+  </div>
+
+  <div id="denied" class="card empty" hidden>
+    <div style="font-size:1rem;font-weight:600;color:var(--text);margin-bottom:6px">Admin access required</div>
+    <p style="margin-bottom:16px">Your account does not have permission to view this page.</p>
+    <a href="/account" class="btn">Back to account</a>
+  </div>
+
+  <div id="page" hidden>
+    <div class="page-header">
+      <div>
+        <h1>People &amp; access</h1>
+        <div class="page-sub">Identity directory, Bonds rules, and sign-in attempts.</div>
       </div>
-      <div style="display:flex;gap:8px;align-items:center;margin-top:4px">
-        <button class="btn" id="btn-sim-run">Simulate</button>
-        <span class="msg" id="sim-msg" style="margin:0"></span>
+      <div class="toolbar-group">
+        <button type="button" class="btn btn-sm" id="btn-sync-firebase">Sync Firebase</button>
+        <button type="button" class="btn btn-sm" id="btn-sync-carddav">Sync CardDAV</button>
       </div>
-      <div id="sim-result" style="display:none;margin-top:14px"></div>
+    </div>
+    <div class="msg" id="sync-msg" style="margin-bottom:14px"></div>
+
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-num accent" id="stat-total">—</div><div class="stat-label">Total people</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-pending">—</div><div class="stat-label">Pending review</div></div>
+      <div class="stat-card"><div class="stat-num ok" id="stat-approved">—</div><div class="stat-label">Approved</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-linked">—</div><div class="stat-label">Linked to Bonds</div></div>
     </div>
 
-    <!-- A rule turns an affiliation into access. It is the only thing that can,
-         and that is deliberate: bonds group membership is a filing decision made
-         in a CRM, so it must not be able to open a door by itself. -->
-    <div class="card" style="padding:20px;margin-bottom:20px">
-      <div class="section-title">New rule</div>
-      <div class="form-row">
-        <div class="field"><label>Name</label><input type="text" id="r-name" placeholder="Eton leavers → Nextcloud" /></div>
-        <div class="field"><label>Match</label>
-          <select id="r-mode">
-            <option value="any">any of the selected</option>
-            <option value="all">all of the selected</option>
-          </select>
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab active" data-tab="people">All People</button>
+      <button type="button" class="tab" data-tab="pending">Pending</button>
+      <button type="button" class="tab" data-tab="attempts">Attempts</button>
+      <button type="button" class="tab" data-tab="create">Create Person</button>
+      <button type="button" class="tab" data-tab="rules">Rules</button>
+    </div>
+
+    <!-- All People -->
+    <div class="tab-panel active" id="tab-people">
+      <div class="filter-bar">
+        <input type="search" id="people-search" placeholder="Search by name, email, or project…" />
+        <div class="pill-group" id="status-filter">
+          <button type="button" class="pill-btn active" data-status="all">All</button>
+          <button type="button" class="pill-btn" data-status="approved">Approved</button>
+          <button type="button" class="pill-btn" data-status="pending">Pending</button>
+          <button type="button" class="pill-btn" data-status="rejected">Rejected</button>
         </div>
       </div>
-      <div class="form-row">
-        <div class="field">
-          <label>bonds groups</label>
-          <input type="search" id="r-group-filter" placeholder="filter…" style="margin-bottom:6px" />
-          <div class="picker" id="r-groups"><div class="empty" style="padding:14px">Loading…</div></div>
+      <div class="card card-flush" id="people-list"><div class="empty">Loading…</div></div>
+    </div>
+
+    <!-- Pending -->
+    <div class="tab-panel" id="tab-pending">
+      <div class="card card-flush" id="pending-list"><div class="empty">Loading…</div></div>
+    </div>
+
+    <!-- Attempts -->
+    <div class="tab-panel" id="tab-attempts">
+      <div class="toolbar">
+        <div class="pill-group" id="attempts-filter">
+          <button type="button" class="pill-btn active" data-astatus="open">Open</button>
+          <button type="button" class="pill-btn" data-astatus="linked">Linked</button>
+          <button type="button" class="pill-btn" data-astatus="approved">Approved</button>
+          <button type="button" class="pill-btn" data-astatus="rejected">Rejected</button>
+          <button type="button" class="pill-btn" data-astatus="all">All</button>
         </div>
-        <div class="field">
-          <label>bonds labels</label>
-          <div class="picker" id="r-labels" style="margin-top:29px"><div class="empty" style="padding:14px">Loading…</div></div>
-        </div>
+        <button type="button" class="btn btn-sm" id="btn-attempts-refresh">Refresh</button>
       </div>
-      <div class="form-row">
-        <div class="field">
-          <label>Grants projects</label>
-          <div class="tag-input-wrap" id="r-projects-wrap">
-            <input class="tag-input" id="r-projects-input" placeholder="nextcloud…" />
+      <div class="card card-flush" id="attempts-list"><div class="empty">Open this tab to load sign-in attempts.</div></div>
+    </div>
+
+    <!-- Create Person -->
+    <div class="tab-panel" id="tab-create">
+      <div class="card">
+        <div class="section-title">Create person</div>
+        <div class="field-row">
+          <div class="field"><label for="c-name">Name *</label><input type="text" id="c-name" placeholder="Full name" /></div>
+          <div class="field"><label for="c-email">Email</label><input type="email" id="c-email" placeholder="person@example.com" /></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="c-status">Status</label>
+            <select id="c-status"><option value="pending">Pending</option><option value="approved">Approved</option></select>
+          </div>
+          <div class="field"><label for="c-role">Role</label>
+            <select id="c-role"><option value="user">User</option><option value="admin">Admin</option></select>
           </div>
         </div>
         <div class="field">
-          <label>Grants entitlements</label>
-          <div class="tag-input-wrap" id="r-entitlements-wrap">
-            <input class="tag-input" id="r-entitlements-input" placeholder="cloud:share…" />
+          <label for="c-projects-input">Projects</label>
+          <div class="tag-input-wrap" id="c-projects-wrap">
+            <input class="tag-input" id="c-projects-input" placeholder="Type project and press Enter" />
           </div>
         </div>
+        <div class="field">
+          <label for="c-entitlements-input">Entitlements</label>
+          <div class="tag-input-wrap" id="c-entitlements-wrap">
+            <input class="tag-input" id="c-entitlements-input" placeholder="cloud:share…" />
+          </div>
+          <div class="hint"><code>app:permission</code>. Affiliations come from Bonds, not from here.</div>
+        </div>
+        <button type="button" class="btn-primary" id="btn-create-person" style="margin-top:8px">Create person</button>
+        <div class="msg" id="create-msg"></div>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
-        <button class="btn" id="btn-rule-preview">Preview</button>
-        <button class="btn btn-approve" id="btn-rule-save" disabled>Save rule</button>
-      </div>
-      <div class="msg" id="rule-msg"></div>
-      <div id="rule-preview" style="display:none;margin-top:14px"></div>
     </div>
 
-    <div class="section-title">Active rules</div>
-    <div class="card" id="rules-list"><div class="empty">Loading…</div></div>
-  </div>
-</div>
+    <!-- Rules & Bonds simulator -->
+    <div class="tab-panel" id="tab-rules">
+      <div class="card" style="margin-bottom:18px">
+        <div class="section-title">Bonds live resolver &amp; simulator</div>
+        <div id="sim-health" class="hint" style="margin:0 0 12px">Loading index status…</div>
+        <div class="field-row">
+          <div class="field">
+            <label for="sim-identity">Identifier (email, E.164 phone, or social handle/URL)</label>
+            <input type="text" id="sim-identity" placeholder="email, +44… phone, linkedin/instagram/github handle" />
+          </div>
+          <div class="field" style="max-width:200px">
+            <label for="sim-type">Type</label>
+            <select id="sim-type">
+              <option value="auto">auto</option>
+              <option value="phone">phone</option>
+              <option value="email">email</option>
+              <option value="social">social</option>
+            </select>
+          </div>
+        </div>
+        <div class="toolbar-group" style="margin-top:6px">
+          <button type="button" class="btn-primary btn-sm" id="btn-sim-run">Simulate</button>
+          <span class="msg" id="sim-msg" style="margin:0"></span>
+        </div>
+        <div id="sim-result" style="display:none;margin-top:14px"></div>
+      </div>
 
-<div class="empty" id="loading" style="padding:80px">Loading…</div>
-<div class="empty" id="denied" style="display:none;padding:80px;color:#fca5a5">
-  Access denied. <a href="/" style="color:var(--btn-color)">Sign in</a>
-</div>
+      <div class="card" style="margin-bottom:18px">
+        <div class="section-title">New rule</div>
+        <div class="field-row">
+          <div class="field"><label for="r-name">Name</label><input type="text" id="r-name" placeholder="Family → Letters, Photos &amp; Music" /></div>
+          <div class="field"><label for="r-mode">Match</label>
+            <select id="r-mode">
+              <option value="any">any of the selected</option>
+              <option value="all">all of the selected</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="r-group-filter">Bonds groups</label>
+            <input type="search" id="r-group-filter" placeholder="Filter groups…" style="margin-bottom:6px" />
+            <div class="picker" id="r-groups"><div class="empty" style="padding:14px">Loading…</div></div>
+          </div>
+          <div class="field">
+            <label>Bonds labels</label>
+            <div class="picker" id="r-labels" style="margin-top:46px"><div class="empty" style="padding:14px">Loading…</div></div>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="r-projects-input">Grants projects</label>
+            <div class="tag-input-wrap" id="r-projects-wrap">
+              <input class="tag-input" id="r-projects-input" placeholder="nextcloud…" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="r-entitlements-input">Grants entitlements</label>
+            <div class="tag-input-wrap" id="r-entitlements-wrap">
+              <input class="tag-input" id="r-entitlements-input" placeholder="cloud:share…" />
+            </div>
+          </div>
+        </div>
+        <div class="toolbar-group" style="margin-top:6px">
+          <button type="button" class="btn btn-sm" id="btn-rule-preview">Preview blast radius</button>
+          <button type="button" class="btn-approve btn-sm" id="btn-rule-save" disabled>Save rule</button>
+        </div>
+        <div class="msg" id="rule-msg"></div>
+        <div id="rule-preview" style="display:none;margin-top:14px"></div>
+      </div>
+
+      <div class="section-title">Active rules</div>
+      <div class="card card-flush" id="rules-list"><div class="empty">Loading…</div></div>
+    </div>
+  </div>
+</main>
 
 <!-- Edit Modal -->
-<div class="overlay" id="edit-overlay">
+<div class="overlay" id="edit-overlay" role="dialog" aria-modal="true" aria-labelledby="edit-modal-heading">
   <div class="modal">
     <div class="modal-title">
-      <span>Edit Person</span>
-      <button class="modal-close" id="modal-close">×</button>
+      <span id="edit-modal-heading">Edit person</span>
+      <button type="button" class="modal-close" id="modal-close" aria-label="Close">×</button>
     </div>
     <input type="hidden" id="edit-personId" />
-    <div class="form-row">
-      <div class="field"><label>Name</label><input type="text" id="edit-name" /></div>
-      <div class="field"><label>Email</label><input type="email" id="edit-email" /></div>
+    <div class="field-row">
+      <div class="field"><label for="edit-name">Name</label><input type="text" id="edit-name" /></div>
+      <div class="field"><label for="edit-email">Email</label><input type="email" id="edit-email" /></div>
     </div>
-    <div class="form-row">
-      <div class="field"><label>Status</label>
+    <div class="field-row">
+      <div class="field"><label for="edit-status">Status</label>
         <select id="edit-status">
           <option value="pending">Pending</option>
           <option value="approved">Approved</option>
           <option value="rejected">Rejected</option>
         </select>
       </div>
-      <div class="field"><label>Role</label>
+      <div class="field"><label for="edit-role">Role</label>
         <select id="edit-role">
           <option value="user">User</option>
           <option value="admin">Admin</option>
         </select>
       </div>
     </div>
-    <div class="section-title" style="margin-top:20px">Access — what they may do</div>
+
+    <div class="section-title" style="margin-top:18px">Access — what they may do</div>
     <div class="field">
-      <label>Projects — which apps they may reach</label>
+      <label for="edit-projects-input">Projects</label>
       <div class="tag-input-wrap" id="edit-projects-wrap">
         <input class="tag-input" id="edit-projects-input" placeholder="nextcloud, aria…" />
       </div>
     </div>
     <div class="field">
-      <label>Entitlements — what they may do inside an app</label>
+      <label for="edit-entitlements-input">Entitlements</label>
       <div class="tag-input-wrap" id="edit-entitlements-wrap">
         <input class="tag-input" id="edit-entitlements-input" placeholder="cloud:share…" />
       </div>
-      <div class="hint">
-        <code>app:permission</code>. Enforced by the app, not by akn ID.
-        A bonds group or a social label is an <em>affiliation</em> and belongs below —
-        it is not a permission and will be refused here.
-      </div>
     </div>
     <div class="field" id="edit-derived-field" style="display:none">
-      <label>Granted by a rule — not editable here</label>
-      <div class="readonly-box"><div class="chip-row" id="edit-derived"></div></div>
+      <label>Granted by rule (read-only)</label>
+      <div class="readonly-stack"><div class="chip-row" id="edit-derived"></div></div>
       <div class="hint" id="edit-derived-why"></div>
     </div>
     <div class="field">
-      <label>Tags</label>
+      <label for="edit-tags-input">Tags</label>
       <div class="tag-input-wrap" id="edit-tags-wrap">
         <input class="tag-input" id="edit-tags-input" placeholder="tag…" />
       </div>
     </div>
 
-    <div class="section-title" style="margin-top:22px">Affiliations — who they are, from bonds</div>
-    <div class="readonly-box">
-      <div id="edit-bonds-status" style="font-size:12px;color:var(--text-muted)">Loading…</div>
+    <div class="section-title" style="margin-top:18px">Affiliations — from Bonds</div>
+    <div class="readonly-stack">
+      <div id="edit-bonds-status" style="font-size:12.5px;color:var(--text-secondary)">Loading…</div>
       <div class="chip-row" id="edit-affiliations" style="margin-top:9px"></div>
-      <div style="display:flex;gap:8px;margin-top:11px;flex-wrap:wrap">
-        <button class="btn" id="btn-bonds-suggest">Find in bonds</button>
-        <button class="btn" id="btn-bonds-sync" style="display:none">Re-sync</button>
-        <button class="btn btn-danger" id="btn-bonds-unlink" style="display:none">Unlink</button>
+      <div class="toolbar-group" style="margin-top:11px">
+        <button type="button" class="btn btn-sm" id="btn-bonds-suggest">Find in Bonds</button>
+        <button type="button" class="btn btn-sm" id="btn-bonds-sync" style="display:none">Re-sync</button>
+        <button type="button" class="btn-danger btn-sm" id="btn-bonds-unlink" style="display:none">Unlink</button>
       </div>
       <div class="msg" id="bonds-msg"></div>
     </div>
-    <div class="hint">
-      Read-only: bonds owns this. It grants nothing on its own — a rule has to say so.
-    </div>
 
-    <!-- Linked identities -->
-    <div style="margin-top:16px">
-      <div class="section-title">Linked Identities</div>
+    <div style="margin-top:18px">
+      <div class="section-title">Linked identities</div>
       <div id="edit-identities"><div class="empty" style="padding:12px 0">Loading…</div></div>
     </div>
-    
-    <!-- Link via UID -->
+
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
       <input type="text" id="link-uid" placeholder="Firebase UID to link" style="flex:1;min-width:160px" />
-      <input type="text" id="link-provider" placeholder="provider (google.com)" style="width:150px" />
-      <button class="btn" id="btn-link-identity" style="flex-shrink:0">Link UID</button>
+      <input type="text" id="link-provider" placeholder="provider (google.com)" style="width:160px" />
+      <button type="button" class="btn btn-sm" id="btn-link-identity" style="height:40px">Link UID</button>
     </div>
-    
-    <!-- Link via Email OTP -->
-    <!-- Was #f8f9fa: a light panel inherited from a light-theme draft, sitting
-         in a dark modal with light text on it. The heading and placeholder were
-         invisible. -->
-    <div style="margin-top:12px;padding:12px;background:rgba(255,255,255,0.03);border:1px solid var(--card-border);border-radius:9px">
-      <div style="font-weight:500;margin-bottom:8px;font-size:13px">🔗 Link via Email OTP</div>
+
+    <div style="margin-top:12px;padding:14px;background:rgba(255,255,255,0.03);border:1px solid var(--card-border);border-radius:10px">
+      <div style="font-weight:500;margin-bottom:8px;font-size:13px">Link via Email OTP</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <input type="email" id="link-email-otp" placeholder="email@example.com" style="flex:1;min-width:160px" />
-        <button class="btn" id="btn-send-otp" onclick="sendLinkOTP()">Send OTP</button>
+        <button type="button" class="btn btn-sm" id="btn-send-otp" style="height:40px">Send OTP</button>
       </div>
-      <div id="otp-verify-section" style="display:none;margin-top:12px">
+      <div id="otp-verify-section" style="display:none;margin-top:10px">
         <div style="display:flex;gap:8px">
-          <input type="text" id="link-otp-code" placeholder="6-digit code" maxlength="6" style="width:120px;font-family:monospace;font-size:18px;text-align:center" />
-          <button class="btn" id="btn-verify-otp" onclick="verifyLinkOTP()">Verify & Link</button>
+          <input type="text" id="link-otp-code" placeholder="6-digit code" maxlength="6" style="width:140px;font-family:ui-monospace,monospace;font-size:17px;text-align:center;letter-spacing:4px" />
+          <button type="button" class="btn-primary btn-sm" id="btn-verify-otp" style="height:40px">Verify &amp; link</button>
         </div>
       </div>
     </div>
-    
     <div class="msg" id="link-msg"></div>
-    
-    <!-- Secondary Emails & Phone Numbers -->
-    <div style="margin-top:24px">
-      <div class="section-title">Secondary Emails & Phone Numbers</div>
-      <div style="margin-bottom:12px">
-        <label style="display:block;margin-bottom:4px;font-size:11px;color:var(--text-muted);letter-spacing:0.04em">Secondary Emails (one per line)</label>
-        <textarea id="edit-secondary-emails" rows="3" placeholder="email1@example.com&#10;email2@example.com" style="width:100%;padding:9px 12px;background:var(--input-bg);border:1px solid var(--input-border);border-radius:9px;color:var(--text);font-family:ui-monospace,monospace;font-size:13px;outline:none"></textarea>
+
+    <div style="margin-top:18px">
+      <div class="section-title">Secondary emails &amp; phone numbers</div>
+      <div class="field">
+        <label for="edit-secondary-emails">Secondary emails (one per line)</label>
+        <textarea id="edit-secondary-emails" rows="2" placeholder="email1@example.com" style="font-family:ui-monospace,monospace;font-size:12.5px"></textarea>
       </div>
-      <div>
-        <label style="display:block;margin-bottom:4px;font-size:11px;color:var(--text-muted);letter-spacing:0.04em">Phone Numbers (one per line, E.164 format)</label>
-        <textarea id="edit-phone-numbers" rows="2" placeholder="+447123456789&#10;+14155551234" style="width:100%;padding:9px 12px;background:var(--input-bg);border:1px solid var(--input-border);border-radius:9px;color:var(--text);font-family:ui-monospace,monospace;font-size:13px;outline:none"></textarea>
+      <div class="field">
+        <label for="edit-phone-numbers">Phone numbers (one per line, E.164)</label>
+        <textarea id="edit-phone-numbers" rows="2" placeholder="+447123456789" style="font-family:ui-monospace,monospace;font-size:12.5px"></textarea>
       </div>
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn-danger" id="btn-modal-reject">Set Rejected</button>
-      <button class="btn btn-approve" id="btn-modal-approve">Set Approved</button>
-      <button class="btn" id="btn-modal-save">Save Changes</button>
+      <button type="button" class="btn-danger" id="btn-modal-reject">Reject</button>
+      <button type="button" class="btn-approve" id="btn-modal-approve">Approve</button>
+      <button type="button" class="btn-primary" id="btn-modal-save">Save changes</button>
     </div>
     <div class="msg" id="edit-msg"></div>
   </div>
 </div>
 
+<div class="toast-stack" id="toasts" aria-live="polite"></div>
+
 <script>
 const API = 'https://api.akn.me.uk';
+const $ = id => document.getElementById(id);
 let allPeople = [];
-
-// Tags state
-const tagState = {
-  'c-projects': [], 'c-entitlements': [],
-  'edit-projects': [], 'edit-entitlements': [], 'edit-tags': [],
-  'r-projects': [], 'r-entitlements': [],
-};
-
-function renderTagWrap(key) {
-  const wrap = document.getElementById(`${key}-wrap`);
-  const input = document.getElementById(`${key}-input`);
-  wrap.querySelectorAll('.tag').forEach(t => t.remove());
-  tagState[key].forEach((val, i) => {
-    const tag = document.createElement('span');
-    tag.className = 'tag';
-    tag.innerHTML = `${escHtml(val)} <button type="button" data-i="${i}" data-key="${key}">×</button>`;
-    wrap.insertBefore(tag, input);
-  });
-}
-
-function initTagInput(key) {
-  const input = document.getElementById(`${key}-input`);
-  const wrap = document.getElementById(`${key}-wrap`);
-  input.addEventListener('keydown', e => {
-    if (e.key === 'Enter' || e.key === ',') {
-      e.preventDefault();
-      const val = e.target.value.trim().replace(/,$/, '');
-      if (val && !tagState[key].includes(val)) { tagState[key].push(val); renderTagWrap(key); }
-      e.target.value = '';
-    }
-    if (e.key === 'Backspace' && !e.target.value && tagState[key].length) {
-      tagState[key].pop(); renderTagWrap(key);
-    }
-  });
-  wrap.addEventListener('click', e => {
-    if (e.target.tagName === 'BUTTON' && e.target.dataset.key === key) {
-      tagState[key].splice(+e.target.dataset.i, 1);
-      renderTagWrap(key);
-    }
-    if (e.target === wrap) input.focus();
-  });
-  wrap.addEventListener('click', () => input.focus());
-}
-
-['c-projects','c-entitlements','edit-projects','edit-entitlements','edit-tags',
- 'r-projects','r-entitlements'].forEach(initTagInput);
+let statusFilter = 'all';
+let searchQuery = '';
+let attemptsStatus = 'open';
+let editPersonId = null;
+let vocabulary = null;
+let previewedRule = null;
 
 function escHtml(s) {
-  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
-
-// Firestore timestamps arrive over JSON as {_seconds,_nanoseconds}, not as a
-// Date — `new Date(ts)` on one yields Invalid Date. Also tolerates an ISO
-// string or epoch ms so older rows still render.
+function toast(msg, kind = 'ok') {
+  const el = document.createElement('div');
+  el.className = `toast ${kind}`;
+  el.textContent = msg;
+  $('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
 function fmtDate(ts) {
-  const ms = ts?._seconds != null ? ts._seconds * 1000
-    : (typeof ts === 'number' ? ts : Date.parse(ts));
+  const ms = ts?._seconds != null ? ts._seconds * 1000 : (typeof ts === 'number' ? ts : Date.parse(ts));
   if (!ms || Number.isNaN(ms)) return '';
-  return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
-
 async function api(path, opts = {}) {
   const res = await fetch(API + path, {
     credentials: 'include',
@@ -479,408 +639,166 @@ async function api(path, opts = {}) {
   return res.json();
 }
 
-// Auth check
-async function init() {
-  try {
-    const session = await api('/auth/session/refresh', { method: 'POST' });
-    if (!session.authenticated) throw new Error('not authenticated');
-    if (session.role !== 'admin' && !session.projects?.includes('*')) {
-      document.getElementById('loading').style.display = 'none';
-      document.getElementById('denied').style.display = '';
+// Tags
+const tagState = {
+  'c-projects': [], 'c-entitlements': [],
+  'edit-projects': [], 'edit-entitlements': [], 'edit-tags': [],
+  'r-projects': [], 'r-entitlements': [],
+};
+function renderTagWrap(key) {
+  const wrap = $(`${key}-wrap`);
+  const input = $(`${key}-input`);
+  wrap.querySelectorAll('.tag').forEach(t => t.remove());
+  tagState[key].forEach((val, i) => {
+    const tag = document.createElement('span');
+    tag.className = 'tag';
+    tag.innerHTML = `${escHtml(val)} <button type="button" data-i="${i}" data-key="${key}" aria-label="Remove ${escHtml(val)}">×</button>`;
+    wrap.insertBefore(tag, input);
+  });
+}
+function flushTagInput(key) {
+  const inp = $(`${key}-input`);
+  const val = inp.value.trim().replace(/,$/, '');
+  if (val && !tagState[key].includes(val)) {
+    tagState[key].push(val);
+    renderTagWrap(key);
+  }
+  inp.value = '';
+}
+function initTagInput(key) {
+  const input = $(`${key}-input`);
+  const wrap = $(`${key}-wrap`);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); flushTagInput(key); }
+    if (e.key === 'Backspace' && !e.target.value && tagState[key].length) {
+      tagState[key].pop();
+      renderTagWrap(key);
+    }
+  });
+  wrap.addEventListener('click', e => {
+    if (e.target.tagName === 'BUTTON' && e.target.dataset.key === key) {
+      tagState[key].splice(+e.target.dataset.i, 1);
+      renderTagWrap(key);
       return;
     }
-    document.getElementById('loading').style.display = 'none';
-    document.getElementById('page').style.display = '';
-    document.getElementById('admin-name').textContent = session.name || session.email || '';
-    await loadPeople();
-  } catch {
-    document.getElementById('loading').style.display = 'none';
-    document.getElementById('denied').style.display = '';
+    input.focus();
+  });
+}
+Object.keys(tagState).forEach(initTagInput);
+
+// Parallel initial load
+async function init() {
+  const [sessRes, peopleRes] = await Promise.allSettled([
+    api('/auth/session/refresh', { method: 'POST' }),
+    api('/auth/people'),
+  ]);
+  $('skeleton-state').hidden = true;
+  if (sessRes.status !== 'fulfilled' || !sessRes.value?.authenticated) {
+    $('denied').hidden = false;
+    return;
   }
+  const session = sessRes.value;
+  if (session.role !== 'admin' && !session.projects?.includes('*')) {
+    $('denied').hidden = false;
+    return;
+  }
+  $('admin-name').textContent = session.name || session.email || '';
+  $('page').hidden = false;
+  if (peopleRes.status === 'fulfilled') {
+    applyPeople(peopleRes.value.people || []);
+  } else {
+    await loadPeople();
+  }
+}
+
+function applyPeople(people) {
+  allPeople = people;
+  const pending = people.filter(p => p.status === 'pending');
+  const approved = people.filter(p => p.status === 'approved');
+  const linked = people.filter(p => Boolean(p.bondsContactId));
+  $('stat-total').textContent = people.length;
+  const pendEl = $('stat-pending');
+  pendEl.textContent = pending.length;
+  pendEl.className = `stat-num${pending.length > 0 ? ' warn' : ''}`;
+  $('stat-approved').textContent = approved.length;
+  $('stat-linked').textContent = linked.length;
+  renderFilteredPeople();
+  renderPeopleList(pending, 'pending-list');
 }
 
 async function loadPeople() {
   try {
     const { people } = await api('/auth/people');
-    allPeople = people;
-    const pending = people.filter(p => p.status === 'pending');
-    const approved = people.filter(p => p.status === 'approved');
-    document.getElementById('stat-total').textContent = people.length;
-    document.getElementById('stat-pending').textContent = pending.length;
-    document.getElementById('stat-approved').textContent = approved.length;
-    renderPeopleList(people, 'people-list');
-    renderPeopleList(pending, 'pending-list');
+    applyPeople(people || []);
   } catch (e) {
-    document.getElementById('people-list').innerHTML = `<div class="empty">Error: ${escHtml(e.message)}</div>`;
+    $('people-list').innerHTML = `<div class="empty">Error: ${escHtml(e.message)}</div>`;
   }
 }
 
+function renderFilteredPeople() {
+  const q = searchQuery.trim().toLowerCase();
+  const list = allPeople.filter(p => {
+    if (statusFilter !== 'all' && p.status !== statusFilter) return false;
+    if (!q) return true;
+    const hay = [p.name, p.email, (p.projects || []).join(' '), (p.entitlements || []).join(' ')].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+  renderPeopleList(list, 'people-list');
+}
+
 function renderPeopleList(people, containerId) {
-  const el = document.getElementById(containerId);
-  if (!people.length) { el.innerHTML = '<div class="empty">None</div>'; return; }
+  const el = $(containerId);
+  if (!people.length) { el.innerHTML = '<div class="empty">No matching people.</div>'; return; }
   el.innerHTML = people.map(p => {
     const initials = (p.name || p.email || '?')[0].toUpperCase();
-    const avatar = p.avatar
-      ? `<img src="${escHtml(p.avatar)}" onerror="this.style.display='none'">`
-      : initials;
+    const avatar = p.avatar && /^https?:\/\//i.test(p.avatar)
+      ? `<img src="${escHtml(p.avatar)}" alt="">`
+      : escHtml(initials);
     const projs = (p.projects || []).join(', ') || 'no projects';
-    const groups = (p.entitlements || []).join(', ');
+    const ents = (p.entitlements || []).join(', ');
     return `
-      <div class="person-row" onclick="openEdit('${escHtml(p.personId)}')">
+      <div class="person-row" data-person="${escHtml(p.personId)}">
         <div class="person-avatar">${avatar}</div>
         <div class="person-info">
           <div class="person-name">${escHtml(p.name || '—')}</div>
           <div class="person-email">${escHtml(p.email || '—')}</div>
-          <div class="person-meta">${escHtml(projs)}${groups ? ' · ' + escHtml(groups) : ''}</div>
+          <div class="person-meta">${escHtml(projs)}${ents ? ' · ' + escHtml(ents) : ''}${p.bondsContactId ? ' · Bonds' : ''}</div>
         </div>
         ${p.role === 'admin' ? '<span class="badge badge-admin">admin</span>' : ''}
         <span class="badge badge-${escHtml(p.status)}">${escHtml(p.status)}</span>
-        <div class="actions" onclick="event.stopPropagation()">
-          ${p.status !== 'approved' ? `<button class="btn btn-approve" onclick="quickStatus('${escHtml(p.personId)}','approved')">Approve</button>` : ''}
-          ${p.status !== 'rejected' ? `<button class="btn btn-reject" onclick="quickStatus('${escHtml(p.personId)}','rejected')">Reject</button>` : ''}
+        <div class="actions">
+          ${p.status !== 'approved' ? `<button type="button" class="btn-approve btn-sm" data-quick="approved" data-pid="${escHtml(p.personId)}">Approve</button>` : ''}
+          ${p.status !== 'rejected' ? `<button type="button" class="btn-danger btn-sm" data-quick="rejected" data-pid="${escHtml(p.personId)}">Reject</button>` : ''}
         </div>
       </div>`;
   }).join('');
 }
 
-window.quickStatus = async (personId, status) => {
-  try {
-    await api(`/auth/people/${personId}`, { method: 'PATCH', body: { status } });
-    await loadPeople();
-  } catch (e) { alert(e.message); }
-};
-
-// Edit modal
-let editPersonId = null;
-let editState = { projects: [], groups: [], tags: [] };
-
-window.openEdit = async (personId) => {
-  editPersonId = personId;
-  const overlay = document.getElementById('edit-overlay');
-  overlay.classList.add('open');
-
-  // Find person in allPeople first for quick fill, then fetch full detail
-  const local = allPeople.find(p => p.personId === personId) || {};
-  fillEditForm(local, []);
-
-  try {
-    const data = await api(`/auth/people/${personId}`);
-    fillEditForm(data, data.identities || []);
-    refreshAccessPanel(personId);
-  } catch (e) {
-    document.getElementById('edit-msg').className = 'msg msg-err';
-    document.getElementById('edit-msg').textContent = e.message;
-  }
-};
-
-function fillEditForm(p, identities) {
-  document.getElementById('edit-personId').value = p.personId || editPersonId;
-  document.getElementById('edit-name').value = p.name || '';
-  document.getElementById('edit-email').value = p.email || '';
-  document.getElementById('edit-status').value = p.status || 'pending';
-  document.getElementById('edit-role').value = p.role || 'user';
-
-  // `groups` is the pre-split field. Only its colon-shaped half was ever an
-  // entitlement, so only that half is offered for editing — the rest were
-  // affiliations typed into the wrong box and are now read from bonds.
-  tagState['edit-projects'] = [...(p.projects || [])];
-  tagState['edit-entitlements'] = [...(p.entitlements || (p.groups || []).filter(g => g.includes(':')))];
-  tagState['edit-tags'] = [...(p.tags || [])];
-  renderTagWrap('edit-projects');
-  renderTagWrap('edit-entitlements');
-  renderTagWrap('edit-tags');
-
-  renderAffiliations(p);
-
-  // Secondary emails and phone numbers
-  document.getElementById('edit-secondary-emails').value = (p.secondaryEmails || []).join('\n');
-  document.getElementById('edit-phone-numbers').value = (p.phoneNumbers || []).join('\n');
-
-  // Identities
-  const idEl = document.getElementById('edit-identities');
-  if (!identities.length) {
-    idEl.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:4px 0">No linked identities</div>';
-  } else {
-    idEl.innerHTML = identities.map(id => {
-      const meta = [
-        id.email ? escHtml(id.email) : null,
-        id.linkedAt ? `linked ${fmtDate(id.linkedAt)}` : null,
-      ].filter(Boolean).join(' · ');
-      return `
-      <div class="identity-row">
-        <span class="identity-main">
-          <span class="identity-provider">${escHtml(id.providerLabel || id.provider || 'Unknown')}</span>
-          <span class="identity-meta">
-            ${meta ? `<span>${meta}</span>` : ''}
-            <span class="identity-sub" title="${escHtml(id.uid)}">${escHtml(id.subject || id.uid)}</span>
-          </span>
-        </span>
-        <button class="btn btn-danger" onclick="unlinkIdentity('${escHtml(id.uid)}')" style="padding:3px 8px;font-size:11px;flex-shrink:0">Unlink</button>
-      </div>`;
-    }).join('');
-  }
-
-  document.getElementById('edit-msg').textContent = '';
-  document.getElementById('link-msg').textContent = '';
-  document.getElementById('link-uid').value = '';
-  document.getElementById('link-provider').value = '';
-}
-
-// ── affiliations, and the grants derived from them ──────────────────────────
-//
-// Two read-only blocks in a form full of editable ones. They are rendered with
-// .tag-static rather than .tag on purpose: everything purple in this UI is
-// something you are deciding, and these are things you are being told.
-
-function renderAffiliations(p) {
-  const status = document.getElementById('edit-bonds-status');
-  const chips = document.getElementById('edit-affiliations');
-  const linked = Boolean(p.bondsContactId);
-
-  document.getElementById('btn-bonds-sync').style.display = linked ? '' : 'none';
-  document.getElementById('btn-bonds-unlink').style.display = linked ? '' : 'none';
-  document.getElementById('btn-bonds-suggest').style.display = linked ? 'none' : '';
-  document.getElementById('bonds-msg').textContent = '';
-
-  if (!linked) {
-    status.textContent = 'Not linked to a bonds contact — no affiliations, so no rule can match.';
-    chips.innerHTML = '';
-    return;
-  }
-  const a = p.affiliations || {};
-  // 'migration' means nobody looked at this link individually — it was matched
-  // in bulk on an email. That is a weaker claim than an admin confirming it and
-  // the UI should not round it up to the same thing.
-  const via = p.bondsLinkedBy === 'admin' ? 'confirmed by an admin'
-    : p.bondsLinkedBy === 'migration' ? `matched automatically on ${escHtml(p.bondsLinkedVia || 'an identifier')}`
-    : 'linked';
-  status.innerHTML = `Linked to bonds contact <code style="color:var(--btn-color)">${escHtml(p.bondsContactId)}</code> — ${via}`
-    + (a.syncedAt ? ` · synced ${fmtDate(a.syncedAt)}` : '');
-
-  const parts = [
-    ...(a.groups || []).map(g => `<span class="tag-static">${escHtml(g.name || g.id)}</span>`),
-    ...(a.labels || []).map(l => `<span class="tag-static">${escHtml(l.slug || l.name)}</span>`),
-  ];
-  chips.innerHTML = parts.length ? parts.join('')
-    : '<span style="font-size:12px;color:var(--text-muted)">No groups or labels in bonds</span>';
-}
-
-function renderDerived(access) {
-  const field = document.getElementById('edit-derived-field');
-  const box = document.getElementById('edit-derived');
-  const why = document.getElementById('edit-derived-why');
-  const d = access?.derived || { projects: [], entitlements: [] };
-  if (!d.projects.length && !d.entitlements.length) { field.style.display = 'none'; return; }
-  field.style.display = '';
-  box.innerHTML = [
-    ...d.projects.map(p => `<span class="tag-static tag-derived">${escHtml(p)}</span>`),
-    ...d.entitlements.map(e => `<span class="tag-static tag-derived">${escHtml(e)}</span>`),
-  ].join('');
-  const names = (access.why || []).filter(w => !w.redundant).map(w => w.ruleName).filter(Boolean);
-  // Named, not just counted. "Why does this person have Nextcloud" has to be
-  // answerable here or the indirection has cost more than it bought.
-  why.textContent = names.length ? `From ${names.join(', ')}. Remove the rule to withdraw it.` : '';
-}
-
-async function refreshAccessPanel(personId) {
-  try {
-    const data = await api(`/auth/people/${personId}/access`);
-    renderDerived(data.access);
-  } catch { document.getElementById('edit-derived-field').style.display = 'none'; }
-}
-
-document.getElementById('btn-bonds-suggest').addEventListener('click', async () => {
-  const msg = document.getElementById('bonds-msg');
-  const btn = document.getElementById('btn-bonds-suggest');
-  btn.disabled = true; msg.className = 'msg'; msg.textContent = 'Searching bonds…';
-  try {
-    const s = await api(`/auth/people/${editPersonId}/bonds/suggest`);
-    if (!s.match) { msg.className = 'msg msg-err'; msg.textContent = 'No bonds contact matches this person.'; }
-    else if (s.ambiguous) {
-      // Deliberately not offered as a one-click link. Two contacts share the
-      // address, and picking one would attach a stranger's affiliations to this
-      // account — which rules then read as grounds for access.
-      msg.className = 'msg msg-err';
-      msg.textContent = `${s.match.all.length} bonds contacts share that address. Resolve it in bonds first — linking the wrong one would import someone else's affiliations.`;
-    } else if (confirm(`Link to "${s.match.name}" in bonds?\n\nMatched on ${s.match.matchedOn}. This imports their groups and labels; it grants nothing by itself.`)) {
-      await api(`/auth/people/${editPersonId}/bonds/link`, {
-        method: 'POST',
-        body: { contactId: s.match.contactId, vaultId: s.match.vaultId, matchedOn: s.match.matchedOn },
-      });
-      msg.className = 'msg msg-ok'; msg.textContent = 'Linked and synced';
-      const data = await api(`/auth/people/${editPersonId}`);
-      fillEditForm(data, data.identities || []);
-      refreshAccessPanel(editPersonId);
-    } else { msg.textContent = ''; }
-  } catch (e) { msg.className = 'msg msg-err'; msg.textContent = e.message; }
-  btn.disabled = false;
+$('people-search').addEventListener('input', e => { searchQuery = e.target.value; renderFilteredPeople(); });
+$('status-filter').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-status]');
+  if (!btn) return;
+  statusFilter = btn.dataset.status;
+  $('status-filter').querySelectorAll('.pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+  renderFilteredPeople();
 });
 
-document.getElementById('btn-bonds-sync').addEventListener('click', async () => {
-  const msg = document.getElementById('bonds-msg');
-  msg.className = 'msg'; msg.textContent = 'Syncing…';
-  try {
-    await api(`/auth/people/${editPersonId}/affiliations/sync`, { method: 'POST' });
-    const data = await api(`/auth/people/${editPersonId}`);
-    fillEditForm(data, data.identities || []);
-    refreshAccessPanel(editPersonId);
-    document.getElementById('bonds-msg').className = 'msg msg-ok';
-    document.getElementById('bonds-msg').textContent = 'Synced from bonds';
-  } catch (e) { msg.className = 'msg msg-err'; msg.textContent = e.message; }
-});
-
-document.getElementById('btn-bonds-unlink').addEventListener('click', async () => {
-  if (!confirm('Unlink from bonds?\n\nThe affiliations go too, so any access derived from them is withdrawn.')) return;
-  const msg = document.getElementById('bonds-msg');
-  try {
-    await api(`/auth/people/${editPersonId}/bonds/link`, { method: 'DELETE' });
-    const data = await api(`/auth/people/${editPersonId}`);
-    fillEditForm(data, data.identities || []);
-    refreshAccessPanel(editPersonId);
-    document.getElementById('bonds-msg').className = 'msg msg-ok';
-    document.getElementById('bonds-msg').textContent = 'Unlinked';
-  } catch (e) { msg.className = 'msg msg-err'; msg.textContent = e.message; }
-});
-
-document.getElementById('modal-close').addEventListener('click', () => {
-  document.getElementById('edit-overlay').classList.remove('open');
-});
-document.getElementById('edit-overlay').addEventListener('click', e => {
-  if (e.target === document.getElementById('edit-overlay'))
-    document.getElementById('edit-overlay').classList.remove('open');
-});
-
-document.getElementById('btn-modal-save').addEventListener('click', async () => {
-  const pid = editPersonId;
-  const body = {
-    name: document.getElementById('edit-name').value.trim() || undefined,
-    email: document.getElementById('edit-email').value.trim() || undefined,
-    status: document.getElementById('edit-status').value,
-    role: document.getElementById('edit-role').value,
-    projects: tagState['edit-projects'],
-    entitlements: tagState['edit-entitlements'],
-    tags: tagState['edit-tags'],
-    secondaryEmails: document.getElementById('edit-secondary-emails').value.split('\n').map(e => e.trim()).filter(Boolean),
-    phoneNumbers: document.getElementById('edit-phone-numbers').value.split('\n').map(p => p.trim()).filter(Boolean),
-  };
-  const msg = document.getElementById('edit-msg');
-  try {
-    const result = await api(`/auth/people/${pid}`, { method: 'PATCH', body });
-    const syncedCount = (result.syncedFirebase || []).length;
-    const syncErrCount = (result.firebaseSyncErrors || []).length;
-    if (syncedCount || syncErrCount) {
-      msg.className = syncErrCount ? 'msg msg-err' : 'msg msg-ok';
-      msg.textContent = `Saved. Firebase sync: ${syncedCount} updated${syncErrCount ? `, ${syncErrCount} failed` : ''}`;
-    } else {
-      msg.className = 'msg msg-ok';
-      msg.textContent = 'Saved';
+for (const listId of ['people-list', 'pending-list']) {
+  $(listId).addEventListener('click', async e => {
+    const qbtn = e.target.closest('button[data-quick]');
+    if (qbtn) {
+      e.stopPropagation();
+      try {
+        await api(`/auth/people/${qbtn.dataset.pid}`, { method: 'PATCH', body: { status: qbtn.dataset.quick } });
+        toast(`Updated status to ${qbtn.dataset.quick}.`);
+        await loadPeople();
+      } catch (err) { toast(err.message, 'err'); }
+      return;
     }
-    await loadPeople();
-  } catch (e) { msg.className = 'msg msg-err'; msg.textContent = e.message; }
-});
-
-document.getElementById('btn-modal-approve').addEventListener('click', async () => {
-  document.getElementById('edit-status').value = 'approved';
-  document.getElementById('btn-modal-save').click();
-});
-document.getElementById('btn-modal-reject').addEventListener('click', async () => {
-  document.getElementById('edit-status').value = 'rejected';
-  document.getElementById('btn-modal-save').click();
-});
-
-// Link identity
-document.getElementById('btn-link-identity').addEventListener('click', async () => {
-  const uid = document.getElementById('link-uid').value.trim();
-  const provider = document.getElementById('link-provider').value.trim() || 'password';
-  const msg = document.getElementById('link-msg');
-  if (!uid) { msg.className = 'msg msg-err'; msg.textContent = 'UID is required'; return; }
-  try {
-    await api(`/auth/people/${editPersonId}/link`, { method: 'POST', body: { uid, provider } });
-    msg.className = 'msg msg-ok'; msg.textContent = 'Identity linked';
-    document.getElementById('link-uid').value = '';
-    // Refresh identities
-    const data = await api(`/auth/people/${editPersonId}`);
-    fillEditForm(data, data.identities || []);
-  } catch (e) { msg.className = 'msg msg-err'; msg.textContent = e.message; }
-});
-
-window.unlinkIdentity = async (uid) => {
-  if (!confirm(`Unlink identity ${uid}?`)) return;
-  const msg = document.getElementById('link-msg');
-  try {
-    await api(`/auth/people/${editPersonId}/identity/${uid}`, { method: 'DELETE' });
-    msg.className = 'msg msg-ok'; msg.textContent = 'Identity unlinked';
-    const data = await api(`/auth/people/${editPersonId}`);
-    fillEditForm(data, data.identities || []);
-  } catch (e) { msg.className = 'msg msg-err'; msg.textContent = e.message; }
-};
-
-// Create person
-document.getElementById('btn-create-person').addEventListener('click', async () => {
-  const name = document.getElementById('c-name').value.trim();
-  const msg = document.getElementById('create-msg');
-  msg.className = 'msg'; msg.textContent = '';
-  if (!name) { msg.className = 'msg msg-err'; msg.textContent = 'Name is required'; return; }
-  const btn = document.getElementById('btn-create-person');
-  btn.disabled = true;
-  try {
-    const { personId } = await api('/auth/people', {
-      method: 'POST',
-      body: {
-        name,
-        email: document.getElementById('c-email').value.trim() || undefined,
-        status: document.getElementById('c-status').value,
-        role: document.getElementById('c-role').value,
-        projects: tagState['c-projects'],
-        entitlements: tagState['c-entitlements'],
-      }
-    });
-    msg.className = 'msg msg-ok'; msg.textContent = `Person created (${personId})`;
-    document.getElementById('c-name').value = '';
-    document.getElementById('c-email').value = '';
-    tagState['c-projects'] = []; renderTagWrap('c-projects');
-    tagState['c-entitlements'] = []; renderTagWrap('c-entitlements');
-    await loadPeople();
-  } catch (e) { msg.className = 'msg msg-err'; msg.textContent = e.message; }
-  btn.disabled = false;
-});
-
-document.getElementById('btn-sync-firebase').addEventListener('click', async () => {
-  const btn = document.getElementById('btn-sync-firebase');
-  const msg = document.getElementById('sync-msg');
-  btn.disabled = true;
-  msg.className = 'msg';
-  msg.textContent = 'Syncing…';
-  try {
-    const out = await api('/auth/sync/firebase', { method: 'POST' });
-    msg.className = 'msg msg-ok';
-    msg.textContent = `Done. Scanned ${out.scanned}, linked ${out.linked}, created ${out.createdPeople}, refreshed ${out.updatedIdentities} identities.`;
-    await loadPeople();
-  } catch (e) {
-    msg.className = 'msg msg-err';
-    msg.textContent = e.message;
-  }
-  btn.disabled = false;
-});
-
-document.getElementById('btn-sync-carddav').addEventListener('click', async () => {
-  const btn = document.getElementById('btn-sync-carddav');
-  const msg = document.getElementById('sync-msg');
-  btn.disabled = true;
-  msg.className = 'msg';
-  msg.textContent = 'Syncing CardDAV…';
-  try {
-    const out = await api('/auth/sync/carddav', { method: 'POST' });
-    const errs = (out.syncErrors || []).length;
-    msg.className = errs ? 'msg msg-err' : 'msg msg-ok';
-    msg.textContent = `CardDAV done. Contacts ${out.scanned}, people updated ${out.updatedPeople}, created ${out.createdPeople}, Firebase synced ${out.syncedFirebase}${errs ? `, errors ${errs}` : ''}.`;
-    await loadPeople();
-  } catch (e) {
-    msg.className = 'msg msg-err';
-    msg.textContent = e.message;
-  }
-  btn.disabled = false;
-});
+    const row = e.target.closest('.person-row[data-person]');
+    if (row) openEdit(row.dataset.person);
+  });
+}
 
 // Tabs
 document.querySelectorAll('.tab').forEach(tab => {
@@ -888,356 +806,438 @@ document.querySelectorAll('.tab').forEach(tab => {
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
     tab.classList.add('active');
-    document.getElementById(`tab-${tab.dataset.tab}`).classList.add('active');
-    // Lazily, because the vocabulary call pulls every group and label out of
-    // bonds and there is no reason to pay for it on a page load that never
-    // opens this tab.
+    $(`tab-${tab.dataset.tab}`).classList.add('active');
     if (tab.dataset.tab === 'rules') loadRulesTab();
+    if (tab.dataset.tab === 'attempts') loadAttempts();
   });
 });
 
-// ── rules ───────────────────────────────────────────────────────────────────
+// Attempts tab
+$('attempts-filter').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-astatus]');
+  if (!btn) return;
+  attemptsStatus = btn.dataset.astatus;
+  $('attempts-filter').querySelectorAll('.pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+  loadAttempts();
+});
+$('btn-attempts-refresh').addEventListener('click', () => loadAttempts(true));
 
-let vocabulary = null;
-let previewedRule = null;   // only a previewed rule may be saved
+async function loadAttempts(refresh = false) {
+  const el = $('attempts-list');
+  el.innerHTML = '<div class="empty">Loading…</div>';
+  try {
+    const qs = new URLSearchParams({ status: attemptsStatus, limit: '100' });
+    if (refresh) qs.set('refresh', '1');
+    const { attempts = [] } = await api(`/auth/identity-attempts?${qs}`);
+    if (!attempts.length) { el.innerHTML = '<div class="empty">No matching sign-in attempts.</div>'; return; }
+    el.innerHTML = attempts.map(a => `
+      <div class="attempt-row">
+        <div class="rule-head">
+          <span class="rule-name">${escHtml(a.providerLabel || a.provider || 'Unknown')} — ${escHtml(a.email || a.phone || a.uid || a.id)}</span>
+          <span class="badge badge-${a.status === 'open' ? 'pending' : (a.status === 'rejected' ? 'rejected' : 'approved')}">${escHtml(a.status || 'open')}</span>
+        </div>
+        <div class="rule-body">
+          Reason: <code>${escHtml(a.reason || '—')}</code>
+          ${a.createdAt ? ` · ${escHtml(fmtDate(a.createdAt))}` : ''}
+        </div>
+        ${a.status === 'open' ? `
+          <div class="toolbar-group" style="margin-top:10px">
+            <button type="button" class="btn-approve btn-sm" data-attempt-id="${escHtml(a.id)}" data-attempt-action="approve">Approve</button>
+            <button type="button" class="btn-danger btn-sm" data-attempt-id="${escHtml(a.id)}" data-attempt-action="reject">Reject</button>
+          </div>` : ''}
+      </div>`).join('');
+  } catch (e) {
+    el.innerHTML = `<div class="empty">Error: ${escHtml(e.message)}</div>`;
+  }
+}
 
+$('attempts-list').addEventListener('click', async e => {
+  const btn = e.target.closest('button[data-attempt-id]');
+  if (!btn) return;
+  btn.disabled = true;
+  try {
+    await api(`/auth/identity-attempts/${encodeURIComponent(btn.dataset.attemptId)}/resolve`, {
+      method: 'POST',
+      body: { action: btn.dataset.attemptAction },
+    });
+    toast(`Attempt ${btn.dataset.attemptAction}d.`);
+    loadAttempts();
+  } catch (err) {
+    toast(err.message, 'err');
+    btn.disabled = false;
+  }
+});
+
+// Edit modal
+function closeModal() { $('edit-overlay').classList.remove('open'); }
+$('modal-close').addEventListener('click', closeModal);
+$('edit-overlay').addEventListener('click', e => { if (e.target === $('edit-overlay')) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+async function openEdit(personId) {
+  editPersonId = personId;
+  $('edit-overlay').classList.add('open');
+  fillEditForm(allPeople.find(p => p.personId === personId) || {}, []);
+  try {
+    const data = await api(`/auth/people/${personId}`);
+    fillEditForm(data, data.identities || []);
+    refreshAccessPanel(personId);
+  } catch (e) {
+    $('edit-msg').className = 'msg msg-err';
+    $('edit-msg').textContent = e.message;
+  }
+}
+
+function fillEditForm(p, identities) {
+  $('edit-personId').value = p.personId || editPersonId;
+  $('edit-name').value = p.name || '';
+  $('edit-email').value = p.email || '';
+  $('edit-status').value = p.status || 'pending';
+  $('edit-role').value = p.role || 'user';
+  tagState['edit-projects'] = [...(p.projects || [])];
+  tagState['edit-entitlements'] = [...(p.entitlements || (p.groups || []).filter(g => g.includes(':')))];
+  tagState['edit-tags'] = [...(p.tags || [])];
+  ['edit-projects', 'edit-entitlements', 'edit-tags'].forEach(renderTagWrap);
+  renderAffiliations(p);
+  $('edit-secondary-emails').value = (p.secondaryEmails || []).join('\n');
+  $('edit-phone-numbers').value = (p.phoneNumbers || []).join('\n');
+
+  const idEl = $('edit-identities');
+  idEl.innerHTML = identities.length ? identities.map(id => {
+    const meta = [id.email ? escHtml(id.email) : null, id.linkedAt ? `linked ${fmtDate(id.linkedAt)}` : null].filter(Boolean).join(' · ');
+    return `<div class="identity-row">
+      <span class="identity-main">
+        <span class="identity-provider">${escHtml(id.providerLabel || id.provider || 'Unknown')}</span>
+        <span class="identity-meta">${meta ? `<span>${meta}</span>` : ''}<span class="identity-sub" title="${escHtml(id.uid)}">${escHtml(id.subject || id.uid)}</span></span>
+      </span>
+      <button type="button" class="btn-danger btn-sm" data-unlink-uid="${escHtml(id.uid)}">Unlink</button>
+    </div>`;
+  }).join('') : '<div style="font-size:12.5px;color:var(--text-muted);padding:4px 0">No linked identities.</div>';
+
+  $('edit-msg').textContent = '';
+  $('link-msg').textContent = '';
+  $('link-uid').value = '';
+  $('link-provider').value = '';
+}
+
+$('edit-identities').addEventListener('click', async e => {
+  const btn = e.target.closest('button[data-unlink-uid]');
+  if (!btn) return;
+  if (btn.dataset.armed !== '1') {
+    btn.dataset.armed = '1'; btn.textContent = 'Confirm';
+    setTimeout(() => { if (btn.dataset.armed === '1') { btn.dataset.armed = ''; btn.textContent = 'Unlink'; } }, 4000);
+    return;
+  }
+  try {
+    await api(`/auth/people/${editPersonId}/identity/${encodeURIComponent(btn.dataset.unlinkUid)}`, { method: 'DELETE' });
+    toast('Identity unlinked.');
+    const data = await api(`/auth/people/${editPersonId}`);
+    fillEditForm(data, data.identities || []);
+  } catch (err) { toast(err.message, 'err'); }
+});
+
+function renderAffiliations(p) {
+  const status = $('edit-bonds-status');
+  const chips = $('edit-affiliations');
+  const linked = Boolean(p.bondsContactId);
+  $('btn-bonds-sync').style.display = linked ? '' : 'none';
+  $('btn-bonds-unlink').style.display = linked ? '' : 'none';
+  $('btn-bonds-suggest').style.display = linked ? 'none' : '';
+  $('bonds-msg').textContent = '';
+  if (!linked) {
+    status.textContent = 'Not linked to a Bonds contact.';
+    chips.innerHTML = '';
+    return;
+  }
+  const a = p.affiliations || {};
+  status.innerHTML = `Linked to <code style="color:var(--accent-strong)">${escHtml(p.bondsContactId)}</code>${a.syncedAt ? ` · synced ${fmtDate(a.syncedAt)}` : ''}`;
+  const parts = [
+    ...(a.groups || []).map(g => `<span class="tag-static">${escHtml(g.name || g.id)}</span>`),
+    ...(a.labels || []).map(l => `<span class="tag-static">${escHtml(l.slug || l.name)}</span>`),
+  ];
+  chips.innerHTML = parts.length ? parts.join('') : '<span style="font-size:12px;color:var(--text-muted)">No groups or labels in Bonds.</span>';
+}
+
+async function refreshAccessPanel(personId) {
+  try {
+    const data = await api(`/auth/people/${personId}/access`);
+    const d = data.access?.derived || { projects: [], entitlements: [] };
+    if (!d.projects.length && !d.entitlements.length) { $('edit-derived-field').style.display = 'none'; return; }
+    $('edit-derived-field').style.display = '';
+    $('edit-derived').innerHTML = [...d.projects, ...d.entitlements].map(v => `<span class="tag-static tag-derived">${escHtml(v)}</span>`).join('');
+    const names = (data.access.why || []).filter(w => !w.redundant).map(w => w.ruleName).filter(Boolean);
+    $('edit-derived-why').textContent = names.length ? `From ${names.join(', ')}.` : '';
+  } catch { $('edit-derived-field').style.display = 'none'; }
+}
+
+$('btn-bonds-suggest').addEventListener('click', async () => {
+  const msg = $('bonds-msg'); const btn = $('btn-bonds-suggest');
+  btn.disabled = true; msg.className = 'msg'; msg.textContent = 'Searching Bonds…';
+  try {
+    const s = await api(`/auth/people/${editPersonId}/bonds/suggest`);
+    if (!s.match) { msg.className = 'msg msg-err'; msg.textContent = 'No Bonds contact matches.'; }
+    else if (s.ambiguous) { msg.className = 'msg msg-err'; msg.textContent = `${s.match.all.length} contacts share that identifier. Resolve in Bonds first.`; }
+    else if (confirm(`Link to "${s.match.name}" in Bonds (matched on ${s.match.matchedOn})?`)) {
+      await api(`/auth/people/${editPersonId}/bonds/link`, { method: 'POST', body: { contactId: s.match.contactId, vaultId: s.match.vaultId, matchedOn: s.match.matchedOn } });
+      toast('Linked to Bonds.');
+      const data = await api(`/auth/people/${editPersonId}`);
+      fillEditForm(data, data.identities || []);
+      refreshAccessPanel(editPersonId);
+    } else { msg.textContent = ''; }
+  } catch (e) { msg.className = 'msg msg-err'; msg.textContent = e.message; }
+  btn.disabled = false;
+});
+$('btn-bonds-sync').addEventListener('click', async () => {
+  try {
+    await api(`/auth/people/${editPersonId}/affiliations/sync`, { method: 'POST' });
+    const data = await api(`/auth/people/${editPersonId}`);
+    fillEditForm(data, data.identities || []);
+    refreshAccessPanel(editPersonId);
+    toast('Synced from Bonds.');
+  } catch (e) { toast(e.message, 'err'); }
+});
+$('btn-bonds-unlink').addEventListener('click', async () => {
+  if (!confirm('Unlink from Bonds?')) return;
+  try {
+    await api(`/auth/people/${editPersonId}/bonds/link`, { method: 'DELETE' });
+    const data = await api(`/auth/people/${editPersonId}`);
+    fillEditForm(data, data.identities || []);
+    refreshAccessPanel(editPersonId);
+    toast('Unlinked from Bonds.');
+  } catch (e) { toast(e.message, 'err'); }
+});
+
+$('btn-modal-save').addEventListener('click', async () => {
+  ['edit-projects', 'edit-entitlements', 'edit-tags'].forEach(flushTagInput);
+  const body = {
+    name: $('edit-name').value.trim() || undefined,
+    email: $('edit-email').value.trim() || undefined,
+    status: $('edit-status').value,
+    role: $('edit-role').value,
+    projects: tagState['edit-projects'],
+    entitlements: tagState['edit-entitlements'],
+    tags: tagState['edit-tags'],
+    secondaryEmails: $('edit-secondary-emails').value.split('\n').map(e => e.trim()).filter(Boolean),
+    phoneNumbers: $('edit-phone-numbers').value.split('\n').map(p => p.trim()).filter(Boolean),
+  };
+  try {
+    await api(`/auth/people/${editPersonId}`, { method: 'PATCH', body });
+    $('edit-msg').className = 'msg msg-ok'; $('edit-msg').textContent = 'Saved.';
+    toast('Person saved.');
+    await loadPeople();
+  } catch (e) { $('edit-msg').className = 'msg msg-err'; $('edit-msg').textContent = e.message; }
+});
+$('btn-modal-approve').addEventListener('click', () => { $('edit-status').value = 'approved'; $('btn-modal-save').click(); });
+$('btn-modal-reject').addEventListener('click', () => { $('edit-status').value = 'rejected'; $('btn-modal-save').click(); });
+
+$('btn-link-identity').addEventListener('click', async () => {
+  const uid = $('link-uid').value.trim();
+  const provider = $('link-provider').value.trim() || 'password';
+  if (!uid) { $('link-msg').className = 'msg msg-err'; $('link-msg').textContent = 'UID is required.'; return; }
+  try {
+    await api(`/auth/people/${editPersonId}/link`, { method: 'POST', body: { uid, provider } });
+    toast('Identity linked.');
+    const data = await api(`/auth/people/${editPersonId}`);
+    fillEditForm(data, data.identities || []);
+  } catch (e) { $('link-msg').className = 'msg msg-err'; $('link-msg').textContent = e.message; }
+});
+
+// Email OTP link
+$('btn-send-otp').addEventListener('click', async () => {
+  const email = $('link-email-otp').value.trim();
+  const btn = $('btn-send-otp'); const msg = $('link-msg');
+  if (!email.includes('@')) { msg.className = 'msg msg-err'; msg.textContent = 'Enter a valid email.'; return; }
+  btn.disabled = true; btn.textContent = 'Sending…';
+  try {
+    const data = await api('/auth/otp/send', { method: 'POST', body: { email, purpose: 'link' } });
+    msg.className = 'msg msg-ok'; msg.textContent = `Code sent to ${email}.`;
+    $('otp-verify-section').style.display = 'block';
+    $('link-otp-code').focus();
+  } catch (e) { msg.className = 'msg msg-err'; msg.textContent = e.message; }
+  finally { btn.disabled = false; btn.textContent = 'Send OTP'; }
+});
+$('btn-verify-otp').addEventListener('click', async () => {
+  const email = $('link-email-otp').value.trim();
+  const otp = $('link-otp-code').value.trim();
+  const btn = $('btn-verify-otp'); const msg = $('link-msg');
+  if (!email || !otp || !editPersonId) return;
+  btn.disabled = true; btn.textContent = 'Verifying…';
+  try {
+    await api('/auth/otp/verify-and-link', { method: 'POST', body: { email, otp, personId: editPersonId } });
+    toast('Email linked.');
+    $('link-email-otp').value = ''; $('link-otp-code').value = '';
+    $('otp-verify-section').style.display = 'none';
+    openEdit(editPersonId);
+  } catch (e) { msg.className = 'msg msg-err'; msg.textContent = e.message; }
+  finally { btn.disabled = false; btn.textContent = 'Verify & link'; }
+});
+
+// Create person
+$('btn-create-person').addEventListener('click', async () => {
+  ['c-projects', 'c-entitlements'].forEach(flushTagInput);
+  const name = $('c-name').value.trim();
+  if (!name) { $('create-msg').className = 'msg msg-err'; $('create-msg').textContent = 'Name is required.'; return; }
+  const btn = $('btn-create-person'); btn.disabled = true;
+  try {
+    const { personId } = await api('/auth/people', {
+      method: 'POST',
+      body: { name, email: $('c-email').value.trim() || undefined, status: $('c-status').value, role: $('c-role').value, projects: tagState['c-projects'], entitlements: tagState['c-entitlements'] },
+    });
+    $('create-msg').className = 'msg msg-ok'; $('create-msg').textContent = `Created (${personId}).`;
+    toast('Person created.');
+    $('c-name').value = ''; $('c-email').value = '';
+    tagState['c-projects'] = []; renderTagWrap('c-projects');
+    tagState['c-entitlements'] = []; renderTagWrap('c-entitlements');
+    await loadPeople();
+  } catch (e) { $('create-msg').className = 'msg msg-err'; $('create-msg').textContent = e.message; }
+  btn.disabled = false;
+});
+
+// Sync buttons
+$('btn-sync-firebase').addEventListener('click', async () => {
+  const btn = $('btn-sync-firebase'); btn.disabled = true;
+  $('sync-msg').className = 'msg'; $('sync-msg').textContent = 'Syncing Firebase…';
+  try {
+    const out = await api('/auth/sync/firebase', { method: 'POST' });
+    $('sync-msg').className = 'msg msg-ok';
+    $('sync-msg').textContent = `Firebase: scanned ${out.scanned}, linked ${out.linked}, created ${out.createdPeople}.`;
+    await loadPeople();
+  } catch (e) { $('sync-msg').className = 'msg msg-err'; $('sync-msg').textContent = e.message; }
+  btn.disabled = false;
+});
+$('btn-sync-carddav').addEventListener('click', async () => {
+  const btn = $('btn-sync-carddav'); btn.disabled = true;
+  $('sync-msg').className = 'msg'; $('sync-msg').textContent = 'Syncing CardDAV…';
+  try {
+    const out = await api('/auth/sync/carddav', { method: 'POST' });
+    $('sync-msg').className = 'msg msg-ok';
+    $('sync-msg').textContent = `CardDAV: scanned ${out.scanned}, updated ${out.updatedPeople}, created ${out.createdPeople}.`;
+    await loadPeople();
+  } catch (e) { $('sync-msg').className = 'msg msg-err'; $('sync-msg').textContent = e.message; }
+  btn.disabled = false;
+});
+
+// Rules & Bonds simulator
 async function loadRulesTab() {
   loadBondsHealth();
   if (!vocabulary) {
-    try {
-      vocabulary = await api('/auth/bonds/vocabulary');
-      renderPickers();
-    } catch (e) {
-      document.getElementById('r-groups').innerHTML = `<div class="empty" style="padding:14px">bonds unreachable: ${escHtml(e.message)}</div>`;
-      document.getElementById('r-labels').innerHTML = '';
-    }
+    try { vocabulary = await api('/auth/bonds/vocabulary'); renderPickers(); }
+    catch (e) { $('r-groups').innerHTML = `<div class="empty" style="padding:14px">${escHtml(e.message)}</div>`; $('r-labels').innerHTML = ''; }
   }
   loadRules();
 }
-
 async function loadBondsHealth() {
-  const el = document.getElementById('sim-health');
-  if (!el) return;
   try {
     const h = await api('/auth/bonds/health');
-    if (!h.configured) {
-      el.textContent = 'Bonds is not configured.';
-      return;
-    }
+    if (!h.configured) { $('sim-health').textContent = 'Bonds is not configured.'; return; }
     const idx = h.index || {};
-    const parts = [
-      h.reachable ? 'Bonds reachable' : `Bonds unreachable (${h.error || 'error'})`,
-      `${idx.contacts ?? 0} contacts indexed`,
-      `${idx.keys ?? 0} keys`,
-      idx.updatedAt ? `refreshed ${new Date(idx.updatedAt).toLocaleTimeString()}` : 'not yet refreshed',
-    ];
-    el.textContent = parts.join(' · ') + (idx.lastError ? ` · warning: ${idx.lastError}` : '');
-  } catch (e) {
-    el.textContent = `Could not load Bonds health: ${e.message}`;
-  }
+    $('sim-health').textContent = `${h.reachable ? 'Bonds reachable' : 'Bonds unreachable'} · ${idx.contacts ?? 0} contacts · ${idx.keys ?? 0} keys`;
+  } catch (e) { $('sim-health').textContent = e.message; }
 }
-
 async function runBondsSimulate() {
-  const identity = document.getElementById('sim-identity').value.trim();
-  const type = document.getElementById('sim-type').value;
-  const msg = document.getElementById('sim-msg');
-  const out = document.getElementById('sim-result');
-  const btn = document.getElementById('btn-sim-run');
-  if (!identity) {
-    msg.className = 'msg msg-err';
-    msg.textContent = 'Enter an email, phone, or social handle.';
-    return;
-  }
-  btn.disabled = true;
-  msg.className = 'msg';
-  msg.textContent = 'Looking up…';
-  out.style.display = 'none';
+  const identity = $('sim-identity').value.trim();
+  if (!identity) return;
+  const btn = $('btn-sim-run'); btn.disabled = true; $('sim-msg').textContent = 'Looking up…';
   try {
-    const r = await api(`/auth/bonds/simulate?identity=${encodeURIComponent(identity)}&type=${encodeURIComponent(type)}`);
-    msg.textContent = '';
-    const chips = (items, empty = 'none') => items && items.length
-      ? items.map(x => `<span class="tag">${escHtml(x)}</span>`).join('')
-      : `<span style="font-size:12px;color:var(--text-muted)">${empty}</span>`;
+    const r = await api(`/auth/bonds/simulate?identity=${encodeURIComponent(identity)}&type=${encodeURIComponent($('sim-type').value)}`);
+    $('sim-msg').textContent = '';
     const eff = r.effective || {};
-    const contactLine = r.matched
-      ? `<strong>${escHtml(r.contact?.name || r.contact?.contactId || 'Unnamed contact')}</strong> · matched on <code>${escHtml(r.matchedOn || r.type)}</code>${r.ambiguous ? ' · <span style="color:#fca5a5">AMBIGUOUS (not enriched)</span>' : ''}`
-      : '<span style="color:var(--text-muted)">No Bonds contact matched</span>';
-    const labelNames = (r.labels || []).map(l => l.name || l.slug).filter(Boolean);
-    const groupNames = (r.groups || []).map(g => g.name).filter(Boolean);
-    const noteHtml = r.aknIdNote
-      ? `<div style="margin-top:8px"><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">aknID note</div><pre style="margin:0;padding:8px;border-radius:6px;background:rgba(255,255,255,0.04);font-size:12px;overflow:auto">${escHtml(r.aknIdNote.body || '')}</pre></div>`
-      : '';
-    out.innerHTML = `
-      <div class="readonly-box">
-        <div style="font-size:13px">${contactLine}</div>
-        <div style="margin-top:8px;font-size:12px;color:var(--text-muted)">
-          Effective: <strong>${escHtml(eff.status || 'pending')}</strong> · role <strong>${escHtml(eff.role || 'user')}</strong>
-          ${eff.reason ? ` · ${escHtml(eff.reason)}` : ''}
-        </div>
-        <div style="margin-top:8px"><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">Projects</div><div class="chip-row">${chips(eff.projects)}</div></div>
-        <div style="margin-top:8px"><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">Entitlements</div><div class="chip-row">${chips(eff.entitlements)}</div></div>
-        <div style="margin-top:8px"><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">Labels</div><div class="chip-row">${chips(labelNames)}</div></div>
-        <div style="margin-top:8px"><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">Groups</div><div class="chip-row">${chips(groupNames)}</div></div>
-        <div style="margin-top:8px;font-size:11px;color:var(--text-muted)">Sources: ${escHtml((eff.sources || []).join(', ') || 'default')}</div>
-        ${noteHtml}
-      </div>`;
-    out.style.display = 'block';
-  } catch (e) {
-    msg.className = 'msg msg-err';
-    msg.textContent = e.message;
-  } finally {
-    btn.disabled = false;
-  }
+    const chips = (arr) => arr?.length ? arr.map(x => `<span class="tag-static">${escHtml(x)}</span>`).join('') : '<span class="hint" style="margin:0">none</span>';
+    $('sim-result').innerHTML = `<div class="readonly-stack" style="display:block">
+      <div>${r.matched ? `<strong>${escHtml(r.contact?.name || r.contact?.contactId)}</strong>` : 'No Bonds contact matched'}</div>
+      <div class="hint">Status: ${escHtml(eff.status || 'pending')} · Role: ${escHtml(eff.role || 'user')}</div>
+      <div class="chip-row" style="margin-top:8px">${chips(eff.projects)}</div>
+      <div class="chip-row" style="margin-top:6px">${chips((r.labels || []).map(l => l.name || l.slug).filter(Boolean))}</div>
+      <div class="chip-row" style="margin-top:6px">${chips((r.groups || []).map(g => g.name).filter(Boolean))}</div>
+    </div>`;
+    $('sim-result').style.display = 'block';
+  } catch (e) { $('sim-msg').className = 'msg msg-err'; $('sim-msg').textContent = e.message; }
+  btn.disabled = false;
 }
-
-document.getElementById('btn-sim-run').addEventListener('click', runBondsSimulate);
-document.getElementById('sim-identity').addEventListener('keydown', e => {
-  if (e.key === 'Enter') runBondsSimulate();
-});
+$('btn-sim-run').addEventListener('click', runBondsSimulate);
+$('sim-identity').addEventListener('keydown', e => { if (e.key === 'Enter') runBondsSimulate(); });
 
 function renderPickers(filter = '') {
   const f = filter.trim().toLowerCase();
   const groups = (vocabulary.groups || []).filter(g => !f || g.name.toLowerCase().includes(f));
-  // The member count sits next to every group because it is the number that
-  // decides whether a rule is sensible. "Eton College" holds thousands; writing
-  // a rule against it without that in view is how a mass grant happens.
-  document.getElementById('r-groups').innerHTML = groups.length ? groups.map(g => `
-    <label><input type="checkbox" data-kind="group" value="${escHtml(g.id)}" data-name="${escHtml(g.name)}">
-      <span>${escHtml(g.name)}</span><span class="cnt">${g.memberCount}</span></label>`).join('')
-    : '<div class="empty" style="padding:14px">No match</div>';
-  document.getElementById('r-labels').innerHTML = (vocabulary.labels || []).map(l => `
-    <label><input type="checkbox" data-kind="label" value="${escHtml(l.slug)}" data-name="${escHtml(l.name)}">
-      <span>${escHtml(l.name)}</span></label>`).join('');
+  $('r-groups').innerHTML = groups.length ? groups.map(g => `<label><input type="checkbox" data-kind="group" value="${escHtml(g.id)}" data-name="${escHtml(g.name)}"><span>${escHtml(g.name)}</span><span class="cnt">${g.memberCount}</span></label>`).join('') : '<div class="empty" style="padding:14px">No match</div>';
+  $('r-labels').innerHTML = (vocabulary.labels || []).map(l => `<label><input type="checkbox" data-kind="label" value="${escHtml(l.slug)}" data-name="${escHtml(l.name)}"><span>${escHtml(l.name)}</span></label>`).join('');
 }
-
-document.getElementById('r-group-filter').addEventListener('input', e => {
-  if (vocabulary) renderPickers(e.target.value);
+$('r-group-filter').addEventListener('input', e => { if (vocabulary) renderPickers(e.target.value); });
+function invalidatePreview() { previewedRule = null; $('btn-rule-save').disabled = true; $('rule-preview').style.display = 'none'; }
+['r-name', 'r-mode', 'r-groups', 'r-labels', 'r-projects-wrap', 'r-entitlements-wrap'].forEach(id => {
+  $(id).addEventListener('input', invalidatePreview);
+  $(id).addEventListener('change', invalidatePreview);
 });
-
-// Any edit invalidates the preview. Saving a rule whose blast radius you looked
-// at and then changed would defeat the point of showing it.
-['r-name','r-mode','r-groups','r-labels','r-projects-wrap','r-entitlements-wrap'].forEach(id => {
-  document.getElementById(id).addEventListener('input', invalidatePreview);
-  document.getElementById(id).addEventListener('change', invalidatePreview);
-});
-
-function invalidatePreview() {
-  previewedRule = null;
-  document.getElementById('btn-rule-save').disabled = true;
-  document.getElementById('rule-preview').style.display = 'none';
-}
-
 function collectRule() {
+  ['r-projects', 'r-entitlements'].forEach(flushTagInput);
   const checked = kind => [...document.querySelectorAll(`.picker input[data-kind="${kind}"]:checked`)]
     .map(i => ({ [kind === 'group' ? 'id' : 'slug']: kind === 'group' ? Number(i.value) : i.value, name: i.dataset.name }));
-  return {
-    name: document.getElementById('r-name').value.trim(),
-    match: { mode: document.getElementById('r-mode').value, groups: checked('group'), labels: checked('label') },
-    grant: { projects: tagState['r-projects'], entitlements: tagState['r-entitlements'] },
-  };
+  return { name: $('r-name').value.trim(), match: { mode: $('r-mode').value, groups: checked('group'), labels: checked('label') }, grant: { projects: tagState['r-projects'], entitlements: tagState['r-entitlements'] } };
 }
-
-document.getElementById('btn-rule-preview').addEventListener('click', async () => {
-  const msg = document.getElementById('rule-msg');
-  const out = document.getElementById('rule-preview');
-  msg.className = 'msg'; msg.textContent = 'Evaluating…';
+$('btn-rule-preview').addEventListener('click', async () => {
   try {
     const draft = collectRule();
     const r = await api('/auth/rules/preview', { method: 'POST', body: draft });
     previewedRule = draft;
-    document.getElementById('btn-rule-save').disabled = false;
-    msg.textContent = '';
-
-    const rows = r.affected.map(a => `<div style="padding:5px 0;font-size:12px;border-bottom:1px solid var(--card-border)">
-        ${escHtml(a.name || a.email || a.personId)}
-        ${a.redundant
-          ? '<span class="badge badge-off" style="margin-left:8px">already had it</span>'
-          : `<span class="badge badge-approved" style="margin-left:8px">gains ${escHtml([...a.newProjects, ...a.newEntitlements].join(', '))}</span>`}
-      </div>`).join('');
-
-    // The two numbers side by side are the whole safety argument: a bonds group
-    // of thousands and an akn ID population of a handful are not the same
-    // thing, and only people who exist here AND are linked can be touched.
-    out.style.display = '';
-    out.innerHTML = `
-      <div class="readonly-box">
-        <div style="font-size:13px;margin-bottom:8px">
-          Matches <strong>${r.matched}</strong> of ${r.people.total} people ·
-          grants new access to <strong>${r.grantsNewAccessTo}</strong>
-        </div>
-        <div class="hint" style="margin:0 0 10px">
-          ${r.people.linkedToBonds} of ${r.people.total} people are linked to bonds.
-          ${r.people.linkedToBonds === 0 ? 'Nothing can match until people are linked.' : 'Unlinked people can never match a rule.'}
-        </div>
-        ${rows || '<div style="font-size:12px;color:var(--text-muted)">Nobody matches.</div>'}
-      </div>`;
-  } catch (e) {
-    invalidatePreview();
-    msg.className = 'msg msg-err'; msg.textContent = e.message;
-  }
+    $('btn-rule-save').disabled = false;
+    $('rule-msg').textContent = '';
+    $('rule-preview').style.display = '';
+    $('rule-preview').innerHTML = `<div class="readonly-stack" style="display:block">Matches <strong>${r.matched}</strong> of ${r.people.total} people · grants new access to <strong>${r.grantsNewAccessTo}</strong>.</div>`;
+  } catch (e) { invalidatePreview(); $('rule-msg').className = 'msg msg-err'; $('rule-msg').textContent = e.message; }
 });
-
-document.getElementById('btn-rule-save').addEventListener('click', async () => {
+$('btn-rule-save').addEventListener('click', async () => {
   if (!previewedRule) return;
-  const msg = document.getElementById('rule-msg');
   try {
     await api('/auth/rules', { method: 'POST', body: previewedRule });
-    msg.className = 'msg msg-ok'; msg.textContent = 'Rule saved';
-    document.getElementById('r-name').value = '';
+    toast('Rule saved.');
+    $('r-name').value = '';
     document.querySelectorAll('.picker input:checked').forEach(i => { i.checked = false; });
     tagState['r-projects'] = []; renderTagWrap('r-projects');
     tagState['r-entitlements'] = []; renderTagWrap('r-entitlements');
     invalidatePreview();
     loadRules();
-  } catch (e) { msg.className = 'msg msg-err'; msg.textContent = e.message; }
+  } catch (e) { toast(e.message, 'err'); }
 });
-
 async function loadRules() {
-  const el = document.getElementById('rules-list');
+  const el = $('rules-list');
   try {
-    const { rules } = await api('/auth/rules');
-    if (!rules.length) {
-      el.innerHTML = '<div class="empty">No rules. Access is granted by hand on each person.</div>';
-      return;
-    }
+    const { rules = [] } = await api('/auth/rules');
+    if (!rules.length) { el.innerHTML = '<div class="empty">No rules configured.</div>'; return; }
     el.innerHTML = rules.map(r => {
-      const match = [
-        ...(r.match?.groups || []).map(g => g.name || `group ${g.id}`),
-        ...(r.match?.labels || []).map(l => l.name || l.slug),
-      ].join(r.match?.mode === 'all' ? ' AND ' : ' OR ');
+      const match = [...(r.match?.groups || []).map(g => g.name || `group ${g.id}`), ...(r.match?.labels || []).map(l => l.name || l.slug)].join(r.match?.mode === 'all' ? ' AND ' : ' OR ');
       const grants = [...(r.grant?.projects || []), ...(r.grant?.entitlements || [])].join(', ');
       const on = r.enabled !== false;
       return `<div class="rule-row">
         <div class="rule-head">
           <span class="rule-name">${escHtml(r.name)}</span>
           <span class="badge ${on ? 'badge-approved' : 'badge-off'}">${on ? 'enabled' : 'disabled'}</span>
-          <button class="btn" onclick="toggleRule('${escHtml(r.id)}',${!on})">${on ? 'Disable' : 'Enable'}</button>
-          <button class="btn btn-danger" onclick="deleteRule('${escHtml(r.id)}','${escHtml(r.name)}')">Delete</button>
+          <button type="button" class="btn btn-sm" data-rule-toggle="${escHtml(r.id)}" data-enabled="${!on}">${on ? 'Disable' : 'Enable'}</button>
+          <button type="button" class="btn-danger btn-sm" data-rule-del="${escHtml(r.id)}" data-rule-name="${escHtml(r.name)}">Delete</button>
         </div>
         <div class="rule-body">${escHtml(match || 'no match')} → ${escHtml(grants || 'nothing')}</div>
       </div>`;
     }).join('');
-  } catch (e) { el.innerHTML = `<div class="empty">Error: ${escHtml(e.message)}</div>`; }
+  } catch (e) { el.innerHTML = `<div class="empty">${escHtml(e.message)}</div>`; }
 }
+$('rules-list').addEventListener('click', async e => {
+  const tbtn = e.target.closest('button[data-rule-toggle]');
+  if (tbtn) {
+    try { await api(`/auth/rules/${tbtn.dataset.ruleToggle}`, { method: 'PATCH', body: { enabled: tbtn.dataset.enabled === 'true' } }); loadRules(); }
+    catch (err) { toast(err.message, 'err'); }
+    return;
+  }
+  const dbtn = e.target.closest('button[data-rule-del]');
+  if (dbtn && confirm(`Delete "${dbtn.dataset.ruleName}"?`)) {
+    try { await api(`/auth/rules/${dbtn.dataset.ruleDel}`, { method: 'DELETE' }); toast('Rule deleted.'); loadRules(); }
+    catch (err) { toast(err.message, 'err'); }
+  }
+});
 
-window.toggleRule = async (ruleId, enabled) => {
-  try { await api(`/auth/rules/${ruleId}`, { method: 'PATCH', body: { enabled } }); loadRules(); }
-  catch (e) { alert(e.message); }
-};
-
-window.deleteRule = async (ruleId, name) => {
-  // Safe to state this plainly: derived grants are computed at read time and
-  // never written onto a person, so deleting a rule withdraws exactly what it
-  // granted and strands nothing.
-  if (!confirm(`Delete "${name}"?\n\nAnyone whose access came only from this rule loses it. Explicit grants are untouched.`)) return;
-  try { await api(`/auth/rules/${ruleId}`, { method: 'DELETE' }); loadRules(); }
-  catch (e) { alert(e.message); }
-};
-
-// Sign out
-document.getElementById('btn-signout').addEventListener('click', async () => {
+$('btn-signout').addEventListener('click', async () => {
   await fetch(API + '/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
   location.href = '/?signed_out=1';
 });
-
-
-// ============= EMAIL OTP LINKING =============
-async function sendLinkOTP() {
-  const emailInput = document.getElementById('link-email-otp');
-  const email = emailInput.value.trim();
-  const btn = document.getElementById('btn-send-otp');
-  const msg = document.getElementById('link-msg');
-  
-  if (!email || !email.includes('@')) {
-    msg.className = 'msg msg-err';
-    msg.textContent = 'Please enter a valid email address';
-    return;
-  }
-  
-  btn.disabled = true;
-  btn.textContent = 'Sending...';
-  msg.className = 'msg';
-  msg.textContent = '';
-  
-  try {
-    const res = await fetch(`${API}/auth/otp/send`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, purpose: 'link' }),
-    });
-    
-    const data = await res.json();
-    
-    if (res.ok) {
-      msg.className = 'msg msg-ok';
-      msg.textContent = '✓ Code sent to ' + email;
-      document.getElementById('otp-verify-section').style.display = 'block';
-      document.getElementById('link-otp-code').focus();
-    } else {
-      msg.className = 'msg msg-err';
-      msg.textContent = data.error || 'Failed to send code';
-    }
-  } catch (err) {
-    msg.className = 'msg msg-err';
-    msg.textContent = 'Error: ' + err.message;
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Send OTP';
-  }
-}
-
-async function verifyLinkOTP() {
-  const email = document.getElementById('link-email-otp').value.trim();
-  const otp = document.getElementById('link-otp-code').value.trim();
-  const personId = editPersonId;
-  const btn = document.getElementById('btn-verify-otp');
-  const msg = document.getElementById('link-msg');
-  
-  if (!email || !otp || !personId) {
-    msg.className = 'msg msg-err';
-    msg.textContent = 'Missing required fields';
-    return;
-  }
-  
-  btn.disabled = true;
-  btn.textContent = 'Verifying...';
-  msg.className = 'msg';
-  msg.textContent = '';
-  
-  try {
-    const res = await fetch(`${API}/auth/otp/verify-and-link`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, otp, personId }),
-    });
-    
-    const data = await res.json();
-    
-    if (res.ok) {
-      msg.className = 'msg msg-ok';
-      msg.textContent = '✓ Email linked successfully! UID: ' + data.uid;
-      
-      // Clear inputs
-      document.getElementById('link-email-otp').value = '';
-      document.getElementById('link-otp-code').value = '';
-      document.getElementById('otp-verify-section').style.display = 'none';
-      
-      // Refresh person data
-      setTimeout(() => openEdit(editPersonId), 1000);
-    } else {
-      msg.className = 'msg msg-err';
-      msg.textContent = data.error || 'Verification failed';
-    }
-  } catch (err) {
-    msg.className = 'msg msg-err';
-    msg.textContent = 'Error: ' + err.message;
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Verify & Link';
-  }
-}
 
 init();
 </script>
