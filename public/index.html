@@ -191,6 +191,23 @@
   line-height: 1.7;
 }
 .detail-list .k { color: var(--text-muted); margin-right: 6px; }
+.app-pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.app-pill {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  font-family: inherit;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--card-border-strong);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+}
+.app-pill:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.25); }
+.app-pill.active { background: var(--btn-bg); color: var(--accent-strong); border-color: var(--btn-border); }
+.pending-form { text-align: left; margin-top: 16px; }
 .auth-footer {
   margin-top: 20px;
   font-size: 12px;
@@ -338,7 +355,10 @@
     <!-- Request access -->
     <div id="view-request" style="display:none">
       <div class="auth-title">Request access</div>
-      <div class="auth-sub">Verify your email to submit an access request.</div>
+      <div class="auth-sub">Verify your email and share a few details so Ahnaf can link or approve your account.</div>
+      <div class="hint" style="margin:-10px 0 14px;padding:9px 11px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid var(--card-border);font-size:12px">
+        Using Google, GitHub, Apple, LinkedIn, or Phone? Sign in normally first — if we don't recognise you, you'll get this form straight away.
+      </div>
       <div class="field">
         <label for="req-email">Email</label>
         <input type="email" id="req-email" placeholder="you@example.com" autocomplete="email" />
@@ -347,9 +367,19 @@
         <label for="req-name">Name</label>
         <input type="text" id="req-name" placeholder="Your full name" autocomplete="name" />
       </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="req-phone">Phone (optional)</label>
+          <input type="tel" id="req-phone" placeholder="+44 7700 900000" autocomplete="tel" />
+        </div>
+        <div class="field">
+          <label for="req-rel">How you know Ahnaf (optional)</label>
+          <input type="text" id="req-rel" placeholder="Friend, colleague…" />
+        </div>
+      </div>
       <div class="field">
-        <label for="req-reason">Reason (optional)</label>
-        <input type="text" id="req-reason" placeholder="What would you like access to?" />
+        <label for="req-reason">What would you like access to? (optional)</label>
+        <input type="text" id="req-reason" placeholder="Nextcloud, Photos, Bonds, PBX…" />
       </div>
       <div id="req-otp-group" style="margin-top:14px;padding:14px;background:rgba(255,255,255,0.03);border-radius:10px;border:1px solid var(--card-border)">
         <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;font-weight:500">Email verification</div>
@@ -364,15 +394,67 @@
       <div class="toggle"><a id="link-req-back" role="button" tabindex="0">Back to sign in</a></div>
     </div>
 
-    <!-- Pending approval -->
+    <!-- Pending approval / Unmatched access form -->
     <div id="view-pending" style="display:none" class="center-state">
       <div class="status-badge-lg warn">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
       </div>
-      <div class="auth-title">Pending approval</div>
-      <p style="margin-top:6px">Your account is awaiting review. You'll be able to continue once it's approved.</p>
+      <div class="auth-title" id="pending-title">We couldn't match your account yet</div>
+      <p id="pending-sub" style="margin-top:6px">Share a few details below so Ahnaf can match or approve you.</p>
       <div id="pending-detail" class="detail-list"></div>
-      <button type="button" class="btn btn-block" id="btn-pending-logout" style="margin-top:18px">Sign out</button>
+
+      <div id="pending-sent" class="detail-list" style="display:none;border-color:var(--ok-border);background:var(--ok-bg);color:var(--ok)">
+        <div style="font-weight:600;margin-bottom:3px">Details sent for review</div>
+        <div style="font-size:12px;color:var(--text-secondary)" id="pending-sent-meta">Ahnaf will review and link your account.</div>
+        <button type="button" class="btn btn-sm" id="btn-pending-edit" style="margin-top:10px">Edit details</button>
+      </div>
+
+      <form id="pending-form" class="pending-form" novalidate>
+        <div class="field">
+          <label for="p-name">Full name</label>
+          <input type="text" id="p-name" placeholder="Your full name" autocomplete="name" required />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="p-email">Another email you use (optional)</label>
+            <input type="email" id="p-email" placeholder="you@gmail.com" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="p-phone">Phone number (optional)</label>
+            <input type="tel" id="p-phone" placeholder="+44 7700 900000" autocomplete="tel" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="p-social">Social handle (optional)</label>
+            <input type="text" id="p-social" placeholder="GitHub, LinkedIn, Instagram" />
+          </div>
+          <div class="field">
+            <label for="p-rel">How you know Ahnaf (optional)</label>
+            <input type="text" id="p-rel" placeholder="Friend, Eton, colleague…" />
+          </div>
+        </div>
+        <div class="field">
+          <label>What would you like access to?</label>
+          <div class="app-pill-row" id="p-apps">
+            <button type="button" class="app-pill" data-app="nextcloud">Nextcloud</button>
+            <button type="button" class="app-pill" data-app="photos">Photos</button>
+            <button type="button" class="app-pill" data-app="music">Music</button>
+            <button type="button" class="app-pill" data-app="bonds">Bonds</button>
+            <button type="button" class="app-pill" data-app="letters">Letters</button>
+            <button type="button" class="app-pill" data-app="pbx">PBX</button>
+            <button type="button" class="app-pill" data-app="other">Other</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="p-note">Note (optional)</label>
+          <textarea id="p-note" rows="2" placeholder="Anything else that helps identify you"></textarea>
+        </div>
+        <button type="submit" class="btn-primary btn-lg btn-block" id="btn-pending-submit">Send details for review</button>
+        <div class="error-msg" id="pending-error" role="alert"></div>
+      </form>
+
+      <button type="button" class="btn btn-block" id="btn-pending-logout" style="margin-top:14px">Sign out</button>
     </div>
 
     <!-- Rejected -->
@@ -645,6 +727,54 @@ async function fullSignOut() {
   handlingSignOut = false;
 }
 
+let currentPendingUser = null;
+
+function openPendingView(user, verdict = {}) {
+  currentPendingUser = user;
+  const isPhoneUnlinked = verdict.reason === 'phone_not_linked';
+  const method = isPhoneUnlinked
+    ? 'Phone SMS'
+    : (user?.providerData?.[0]?.providerId || (user?.uid || '').split('_')[0] || '—');
+  const rows = [
+    ['Signed in as', verdict.email || user?.email || user?.phoneNumber || '—'],
+    ['Name', verdict.name || user?.displayName || '—'],
+    ['Method', method],
+  ];
+  document.getElementById('pending-detail').innerHTML = rows
+    .map(([k, v]) => `<div><span class="k">${escHtml(k)}:</span>${escHtml(v)}</div>`)
+    .join('');
+
+  const req = verdict.accessRequest || null;
+  document.getElementById('p-name').value = req?.name || verdict.name || user?.displayName || '';
+  document.getElementById('p-email').value = req?.contactEmail || '';
+  const phoneEl = document.getElementById('p-phone');
+  phoneEl.value = req?.phone || user?.phoneNumber || '';
+  phoneEl.readOnly = Boolean(isPhoneUnlinked && user?.phoneNumber);
+  document.getElementById('p-social').value = req?.social || '';
+  document.getElementById('p-rel').value = req?.relationship || '';
+  document.getElementById('p-note').value = req?.note || '';
+  const selectedApps = new Set(Array.isArray(req?.requestedApps) ? req.requestedApps : []);
+  document.querySelectorAll('#p-apps .app-pill').forEach(btn => {
+    btn.classList.toggle('active', selectedApps.has(btn.dataset.app));
+  });
+  setError('pending-error', '');
+
+  if (req?.submittedAt) {
+    document.getElementById('pending-title').textContent = 'Pending approval';
+    document.getElementById('pending-sub').textContent = 'Your details are with Ahnaf. You will be able to continue once approved.';
+    document.getElementById('pending-form').style.display = 'none';
+    document.getElementById('pending-sent').style.display = '';
+    const when = new Date(req.submittedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    document.getElementById('pending-sent-meta').textContent = `Submitted ${when}. Ahnaf will review and link your account.`;
+  } else {
+    document.getElementById('pending-title').textContent = "We couldn't match your account yet";
+    document.getElementById('pending-sub').textContent = 'Share a few details below so Ahnaf can match or approve you.';
+    document.getElementById('pending-form').style.display = '';
+    document.getElementById('pending-sent').style.display = 'none';
+  }
+  showView('pending');
+}
+
 async function handleSignedIn(user) {
   let idToken;
   try {
@@ -699,22 +829,11 @@ async function handleSignedIn(user) {
   }
 
   if (verdict.reason === 'phone_not_linked') {
-    const fb = await loadFirebaseAuth();
-    await fb.signOut(fb.auth).catch(() => {});
-    showView('signin');
-    setError('signin-error', verdict.error || 'That number is not linked to an account. Sign in another way, then add it from your account page.');
+    openPendingView(user, verdict);
     return;
   }
 
-  const rows = [
-    ['Signed in as', verdict.email || user.email || '—'],
-    ['Name', verdict.name || user.displayName || '—'],
-    ['Method', user.providerData?.[0]?.providerId || (user.uid || '').split('_')[0] || '—'],
-  ];
-  document.getElementById('pending-detail').innerHTML = rows
-    .map(([k, v]) => `<div><span class="k">${escHtml(k)}:</span>${escHtml(v)}</div>`)
-    .join('');
-  showView('pending');
+  openPendingView(user, verdict);
 }
 
 // Strip one-time customToken from URL immediately
@@ -1045,6 +1164,9 @@ document.getElementById('btn-send-request-otp').addEventListener('click', async 
 document.getElementById('btn-request').addEventListener('click', async () => {
   const email = document.getElementById('req-email').value.trim();
   const name = document.getElementById('req-name').value.trim();
+  const phone = document.getElementById('req-phone').value.trim();
+  const relationship = document.getElementById('req-rel').value.trim();
+  const reason = document.getElementById('req-reason').value.trim();
   const otp = document.getElementById('req-otp').value.trim();
   setError('request-error', '');
   document.getElementById('request-success').textContent = '';
@@ -1058,7 +1180,7 @@ document.getElementById('btn-request').addEventListener('click', async () => {
     const verifyRes = await fetchWithTimeout(`${API}/auth/otp/verify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, name, otp, purpose: 'request-access' }),
+      body: JSON.stringify({ email, name, phone, relationship, reason, otp, purpose: 'request-access' }),
     }, 10000);
     const verifyData = await verifyRes.json().catch(() => ({}));
     if (!verifyRes.ok || !verifyData.valid) {
@@ -1068,6 +1190,8 @@ document.getElementById('btn-request').addEventListener('click', async () => {
     document.getElementById('request-success').textContent = "Request sent — you'll hear back soon.";
     document.getElementById('req-email').value = '';
     document.getElementById('req-name').value = '';
+    document.getElementById('req-phone').value = '';
+    document.getElementById('req-rel').value = '';
     document.getElementById('req-reason').value = '';
     document.getElementById('req-otp').value = '';
     document.getElementById('otp-input-group').style.display = 'none';
@@ -1078,6 +1202,66 @@ document.getElementById('btn-request').addEventListener('click', async () => {
   } finally {
     btn.disabled = false;
     btn.textContent = 'Send request';
+  }
+});
+
+// Pending / unmatched access request form handlers
+document.getElementById('p-apps').addEventListener('click', e => {
+  const pill = e.target.closest('.app-pill');
+  if (pill) pill.classList.toggle('active');
+});
+document.getElementById('btn-pending-edit').addEventListener('click', () => {
+  document.getElementById('pending-sent').style.display = 'none';
+  document.getElementById('pending-form').style.display = '';
+});
+document.getElementById('pending-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  setError('pending-error', '');
+  if (!currentPendingUser) {
+    setError('pending-error', 'Your session expired. Please sign in again.');
+    return;
+  }
+  const name = document.getElementById('p-name').value.trim();
+  const contactEmail = document.getElementById('p-email').value.trim();
+  const phone = document.getElementById('p-phone').value.trim();
+  const social = document.getElementById('p-social').value.trim();
+  const relationship = document.getElementById('p-rel').value.trim();
+  const note = document.getElementById('p-note').value.trim();
+  const requestedApps = [...document.querySelectorAll('#p-apps .app-pill.active')].map(b => b.dataset.app);
+  if (!name) return setError('pending-error', 'Please enter your name.');
+  if (!contactEmail && !phone && !social && !relationship && !note && !requestedApps.length) {
+    return setError('pending-error', 'Please share at least one detail so Ahnaf can identify you.');
+  }
+  const btn = document.getElementById('btn-pending-submit');
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+  try {
+    const idToken = await currentPendingUser.getIdToken(true);
+    const res = await fetchWithTimeout(`${API}/auth/access-request`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ idToken, name, contactEmail, phone, social, relationship, requestedApps, note }),
+    }, 10000);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setError('pending-error', data.error || 'Could not submit your request.');
+      return;
+    }
+    if (data.alreadyApproved) {
+      handleSignedIn(currentPendingUser);
+      return;
+    }
+    document.getElementById('pending-title').textContent = 'Pending approval';
+    document.getElementById('pending-sub').textContent = 'Your details are with Ahnaf. You will be able to continue once approved.';
+    document.getElementById('pending-form').style.display = 'none';
+    document.getElementById('pending-sent').style.display = '';
+    document.getElementById('pending-sent-meta').textContent = 'Details sent — Ahnaf will review and link your account.';
+  } catch {
+    setError('pending-error', 'Network error — please try again.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Send details for review';
   }
 });
 

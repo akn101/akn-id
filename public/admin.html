@@ -246,8 +246,8 @@
   border-bottom: 1px solid var(--card-border);
 }
 .rule-row:last-child, .attempt-row:last-child { border-bottom: none; }
-.rule-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.rule-name { font-size: 13.5px; font-weight: 600; flex: 1; min-width: 0; color: var(--text); }
+.rule-head { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
+.rule-name { font-size: 13.5px; font-weight: 600; flex: 1; min-width: 120px; color: var(--text); }
 .rule-body { font-size: 12px; color: var(--text-secondary); margin-top: 6px; line-height: 1.5; }
 
 .picker {
@@ -641,6 +641,10 @@
     </div>
 
     <div class="section-title" style="margin-top:18px">Access — what they may do</div>
+    <div id="edit-access-request-section" style="display:none;margin-bottom:16px;padding:14px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);border-radius:10px">
+      <div class="section-title" style="margin-bottom:8px;color:#fbbf24">Submitted access request</div>
+      <div id="edit-access-request-body" style="font-size:12.5px;color:var(--text-secondary);line-height:1.6"></div>
+    </div>
     <div class="field">
       <label for="edit-projects-input">Projects</label>
       <div class="tag-input-wrap" id="edit-projects-wrap">
@@ -908,14 +912,17 @@ function renderPeopleList(people, containerId) {
       : escHtml(initials);
     const projs = (p.projects || []).join(', ') || 'no projects';
     const ents = (p.entitlements || []).join(', ');
+    const reqInfo = p.accessRequest;
+    const reqSnippet = reqInfo ? [reqInfo.relationship, (reqInfo.requestedApps || []).join(', '), reqInfo.note].filter(Boolean).join(' · ') : '';
     return `
       <div class="person-row" data-person="${escHtml(p.personId)}">
         <div class="person-avatar">${avatar}</div>
         <div class="person-info">
           <div class="person-name">${escHtml(p.name || '—')}</div>
           <div class="person-email">${escHtml(p.email || '—')}</div>
-          <div class="person-meta">${escHtml(projs)}${ents ? ' · ' + escHtml(ents) : ''}${p.bondsContactId ? ' · Bonds' : ''}</div>
+          <div class="person-meta">${escHtml(projs)}${ents ? ' · ' + escHtml(ents) : ''}${p.bondsContactId ? ' · Bonds' : ''}${reqSnippet ? ' · ' + escHtml(reqSnippet) : ''}</div>
         </div>
+        ${reqInfo ? '<span class="badge badge-pending">Details sent</span>' : ''}
         ${p.role === 'admin' ? '<span class="badge badge-admin">admin</span>' : ''}
         <span class="badge badge-${escHtml(p.status)}">${escHtml(p.status)}</span>
         <div class="actions">
@@ -1486,6 +1493,7 @@ function fillEditForm(p, identities) {
   tagState['edit-tags'] = [...(p.tags || [])];
   ['edit-projects', 'edit-entitlements', 'edit-tags'].forEach(renderTagWrap);
   renderAffiliations(p);
+  renderAccessRequest(p);
   $('edit-nc-uid').value = p.nextcloudUid || '';
   $('edit-secondary-emails').value = (p.secondaryEmails || []).join('\n');
   $('edit-phone-numbers').value = (p.phoneNumbers || []).join('\n');
@@ -1553,6 +1561,51 @@ $('edit-identities').addEventListener('click', async e => {
     fillEditForm(data, data.identities || []);
   } catch (err) { toast(err.message, 'err'); }
 });
+
+function renderAccessRequest(p) {
+  const sec = $('edit-access-request-section');
+  const body = $('edit-access-request-body');
+  const r = p.accessRequest;
+  if (!r) { sec.style.display = 'none'; body.innerHTML = ''; return; }
+  sec.style.display = '';
+  const rows = [
+    r.name ? ['Name', r.name] : null,
+    r.contactEmail ? ['Email', r.contactEmail] : null,
+    r.phone ? ['Phone', r.phone] : null,
+    r.social ? ['Social', r.social] : null,
+    r.relationship ? ['Connection', r.relationship] : null,
+    r.requestedApps?.length ? ['Requested apps', r.requestedApps.join(', ')] : null,
+    r.note ? ['Note', r.note] : null,
+    r.method ? ['Method', r.method] : null,
+    r.submittedAt ? ['Submitted', fmtDate(r.submittedAt)] : null,
+  ].filter(Boolean).map(([k, v]) => `<div><strong style="color:var(--text)">${escHtml(k)}:</strong> ${escHtml(v)}</div>`).join('');
+
+  const sug = r.suggestedBondsContact;
+  const sugHtml = sug && !p.bondsContactId
+    ? `<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(245,158,11,0.25);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+         <span>Suggested Bonds contact: <strong>${escHtml(sug.name || sug.contactId)}</strong> (${escHtml(sug.matchedOn || 'match')}${sug.ambiguous ? ', ambiguous' : ''})</span>
+         ${!sug.ambiguous ? `<button type="button" class="btn-approve btn-sm" id="btn-link-suggested-bonds">Link to Bonds</button>` : ''}
+       </div>`
+    : '';
+  body.innerHTML = rows + sugHtml;
+  const btn = $('btn-link-suggested-bonds');
+  if (btn && sug) {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        await api(`/auth/people/${encodeURIComponent(editPersonId)}/bonds/link`, {
+          method: 'POST',
+          body: { contactId: sug.contactId, vaultId: sug.vaultId, matchedOn: sug.matchedOn },
+        });
+        toast('Linked to suggested Bonds contact.');
+        const data = await api(`/auth/people/${encodeURIComponent(editPersonId)}`);
+        fillEditForm(data, data.identities || []);
+        refreshAccessPanel(editPersonId);
+        await loadPeople();
+      } catch (e) { toast(e.message, 'err'); btn.disabled = false; }
+    });
+  }
+}
 
 function renderAffiliations(p) {
   const status = $('edit-bonds-status');
