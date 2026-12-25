@@ -6,7 +6,7 @@
 <title>My Card — akn.id</title>
 <link rel="icon" href="https://akn.me.uk/favicon.ico">
 <link rel="preconnect" href="https://api.akn.me.uk" crossorigin>
-<link rel="stylesheet" href="/akn.css?v=4">
+<link rel="stylesheet" href="/akn.css?v=5">
 <style>
 .empty-card {
   padding: 36px 28px;
@@ -53,7 +53,7 @@
   font-size: 13px;
   color: var(--text-secondary);
 }
-.feature-item svg { width: 15px; height: 15px; color: var(--accent-strong); flex-shrink: 0; }
+.feature-item svg { width: 15px; height: 15px; color: var(--text-secondary); flex-shrink: 0; }
 .empty-actions {
   display: flex;
   align-items: center;
@@ -65,7 +65,7 @@
   align-items: center;
   gap: 16px;
   padding: 20px 22px;
-  background: linear-gradient(135deg, rgba(167, 139, 250, 0.09), rgba(255, 255, 255, 0.02));
+  background: var(--card-bg);
   border: 1px solid var(--card-border-strong);
   border-radius: var(--radius-lg);
   margin-bottom: 24px;
@@ -75,16 +75,50 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: var(--btn-bg);
-  border: 1px solid var(--btn-border);
-  color: var(--accent-strong);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--card-border-strong);
+  color: var(--text);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 18px;
   font-weight: 600;
   flex-shrink: 0;
+  overflow: hidden;
 }
+.preview-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.other-entries {
+  margin-top: 14px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.025);
+  overflow: hidden;
+}
+.other-entries summary {
+  cursor: pointer;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.other-entries summary::-webkit-details-marker { display: none; }
+.other-entries summary:hover { background: rgba(255, 255, 255, 0.03); color: var(--text); }
+.other-entry-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--card-border);
+  font-size: 12.5px;
+  flex-wrap: wrap;
+}
+.other-entry-label { color: var(--text-muted); text-transform: capitalize; min-width: 72px; }
+.other-entry-val { color: var(--text-secondary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-word; flex: 1; text-align: right; }
 .preview-meta { flex: 1; min-width: 180px; }
 .preview-name { font-size: 1.1rem; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .preview-sub { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
@@ -230,7 +264,11 @@
           <div class="field"><label for="c-linkedin">LinkedIn</label><input type="text" id="c-linkedin" placeholder="profile URL or handle" /></div>
           <div class="field"><label for="c-instagram">Instagram</label><input type="text" id="c-instagram" placeholder="@username" /></div>
         </div>
-        <div id="extra-hint" class="banner" style="margin-top:12px" hidden></div>
+        <div id="extra-hint" hidden></div>
+        <div style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <span class="hint" style="margin:0">Your card mirrors one contact record in Bonds. Only the fields above are edited here.</span>
+          <a id="bonds-open-link" class="btn btn-sm" href="https://prm.akn.me.uk" target="_blank" rel="noopener" hidden>Open in Bonds ↗</a>
+        </div>
       </div>
     </section>
 
@@ -279,6 +317,24 @@ async function api(path, opts = {}) {
   return body;
 }
 
+const CHANNEL_LABELS = { phone: 'Phone', linkedin: 'LinkedIn', instagram: 'Instagram' };
+let currentAvatarUrl = null;
+
+function renderPreviewAvatar(full, avatarUrl) {
+  const wrap = $('pv-avatar');
+  const initial = (full?.[0] || '?').toUpperCase();
+  if (avatarUrl && /^https?:\/\//i.test(avatarUrl)) {
+    const img = document.createElement('img');
+    img.alt = '';
+    img.referrerPolicy = 'no-referrer';
+    img.src = avatarUrl;
+    img.addEventListener('error', () => { wrap.textContent = initial; }, { once: true });
+    wrap.replaceChildren(img);
+  } else {
+    wrap.textContent = initial;
+  }
+}
+
 function updatePreview() {
   const parts = [
     $('f-prefix').value.trim(),
@@ -289,7 +345,7 @@ function updatePreview() {
   ].filter(Boolean);
   const full = parts.join(' ') || $('v-email').textContent || 'Unnamed';
   $('pv-name').textContent = full;
-  $('pv-avatar').textContent = (full[0] || '?').toUpperCase();
+  renderPreviewAvatar(full, currentAvatarUrl);
   const nick = $('f-nickname').value.trim();
   if (nick) {
     $('pv-nick').textContent = nick;
@@ -299,7 +355,7 @@ function updatePreview() {
   }
   const active = CHANNELS.filter(c => $(`c-${c}`).value.trim());
   $('pv-channels').innerHTML = active.length
-    ? active.map(c => `<span class="project-chip">${escHtml(c)}</span>`).join('')
+    ? active.map(c => `<span class="project-chip">${escHtml(CHANNEL_LABELS[c] || c)}</span>`).join('')
     : '<span class="badge badge-off">No channels</span>';
 }
 
@@ -320,9 +376,31 @@ function render(card) {
   $('v-email').textContent = email;
   $('pv-email').textContent = email;
 
-  if (card.extraRows > 0) {
-    $('extra-hint').textContent =
-      `Your card has ${card.extraRows} additional contact ${card.extraRows === 1 ? 'entry' : 'entries'} not shown here. They remain untouched when you save.`;
+  const openLink = $('bonds-open-link');
+  if (card.bondsUrl) {
+    openLink.href = card.bondsUrl;
+    openLink.hidden = false;
+  } else {
+    openLink.hidden = true;
+  }
+
+  const others = Array.isArray(card.otherEntries) ? card.otherEntries : [];
+  if (others.length > 0) {
+    $('extra-hint').innerHTML = `
+      <details class="other-entries">
+        <summary>
+          <span>${others.length} other ${others.length === 1 ? 'entry' : 'entries'} in Bonds (read-only)</span>
+          <span style="font-size:11.5px;color:var(--text-muted)">Show / hide</span>
+        </summary>
+        ${others.map(o => `
+          <div class="other-entry-row">
+            <span class="other-entry-label">${escHtml(o.channel || 'entry')}</span>
+            <span class="other-entry-val">${escHtml(o.value)}</span>
+          </div>`).join('')}
+      </details>`;
+    show('extra-hint', true);
+  } else if (card.extraRows > 0) {
+    $('extra-hint').innerHTML = `<div class="banner" style="margin-top:12px">Your card has ${card.extraRows} additional contact ${card.extraRows === 1 ? 'entry' : 'entries'} in Bonds not shown here. They remain untouched when you save.</div>`;
     show('extra-hint', true);
   } else {
     show('extra-hint', false);
@@ -413,6 +491,7 @@ $('btn-signout').addEventListener('click', async () => {
   }
 
   const session = sessRes.value;
+  currentAvatarUrl = session.avatarUrl || null;
   if (session.role === 'admin' || session.projects?.includes('*')) {
     $('nav-admin').hidden = false;
   }

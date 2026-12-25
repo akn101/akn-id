@@ -43,10 +43,8 @@
   --radius-sm: 8px;
   --radius-md: 11px;
   --radius-lg: 16px;
-  --page-max: 760px;
+  --page-max: 900px;
 }
-
-body.wide { --page-max: 980px; }
 
 html, body {
   min-height: 100%;
