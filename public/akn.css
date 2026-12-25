@@ -272,6 +272,8 @@ h1 {
 .field-row.three { grid-template-columns: 1fr 1fr 1fr; }
 @media (max-width: 600px) {
   .field-row, .field-row.three { grid-template-columns: 1fr; gap: 0; }
+  .field-row .field:last-child, .field-row.three .field:last-child { margin-bottom: 14px; }
+  .field-row:last-child .field:last-child, .field-row.three:last-child .field:last-child { margin-bottom: 0; }
 }
 
 .field { margin-bottom: 14px; min-width: 0; }
@@ -406,7 +408,7 @@ select option { background: #141422; color: var(--text); }
 
 .app-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -422,6 +424,7 @@ select option { background: #141422; color: var(--text); }
   text-decoration: none;
   transition: background 0.15s, border-color 0.15s, transform 0.15s;
   min-width: 0;
+  overflow: hidden;
 }
 .app-tile:hover {
   background: var(--card-bg-hover);
@@ -441,8 +444,9 @@ select option { background: #141422; color: var(--text); }
   flex-shrink: 0;
 }
 .app-tile-icon svg { width: 16px; height: 16px; }
-.app-tile-meta { min-width: 0; }
+.app-tile-meta { flex: 1; min-width: 0; overflow: hidden; }
 .app-tile-name {
+  display: block;
   font-size: 13px;
   font-weight: 600;
   color: var(--text);
@@ -451,6 +455,7 @@ select option { background: #141422; color: var(--text); }
   text-overflow: ellipsis;
 }
 .app-tile-host {
+  display: block;
   font-size: 11px;
   color: var(--text-muted);
   white-space: nowrap;
@@ -458,8 +463,8 @@ select option { background: #141422; color: var(--text); }
   text-overflow: ellipsis;
 }
 
-@media (max-width: 480px) {
-  .app-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 560px) {
+  .app-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .app-tile { padding: 10px 11px; gap: 9px; }
 }
 
