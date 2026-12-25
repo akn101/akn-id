@@ -790,9 +790,11 @@ function renderPeopleList(people, containerId) {
   if (!people.length) { el.innerHTML = '<div class="empty">No matching people.</div>'; return; }
   el.innerHTML = people.map(p => {
     const initials = (p.name || p.email || '?')[0].toUpperCase();
-    const avatarSrc = p.bondsContactId
-      ? `${API}/auth/people/${encodeURIComponent(p.personId)}/avatar`
-      : (p.avatar && /^https?:\/\//i.test(p.avatar) ? p.avatar : '');
+    const avatarSrc = (p.avatarUrl && /^https?:\/\//i.test(p.avatarUrl))
+      ? p.avatarUrl
+      : (p.hasBondsAvatar
+          ? `${API}/auth/people/${encodeURIComponent(p.personId)}/avatar`
+          : (p.avatar && /^https?:\/\//i.test(p.avatar) ? p.avatar : ''));
     const avatar = avatarSrc
       ? `<img src="${escHtml(avatarSrc)}" alt="" referrerpolicy="no-referrer" data-initial="${escHtml(initials)}">`
       : escHtml(initials);
