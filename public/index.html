@@ -751,11 +751,11 @@ async function bootstrap() {
     return;
   }
 
-  // Fast path: check __session cookie directly — zero Firebase JS download!
+  // Fast path: check __session cookie directly via GET /auth/session (returns 200 when signed out, zero 401 console noise)
   let networkError = false;
   try {
-    const res = await fetchWithTimeout(`${API}/auth/session/refresh`, {
-      method: 'POST',
+    const res = await fetchWithTimeout(`${API}/auth/session`, {
+      method: 'GET',
       credentials: 'include',
     }, 4000);
     if (res.ok) {
