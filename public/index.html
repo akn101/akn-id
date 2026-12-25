@@ -391,9 +391,12 @@
     <!-- Already signed in (no redirect param) — App Launcher -->
     <div id="view-signedin" style="display:none">
       <div class="signedin-head">
-        <div style="min-width:0">
-          <div class="auth-title" id="signedin-name">Signed in</div>
-          <div class="auth-sub" id="signedin-email" style="margin-bottom:0"></div>
+        <div style="display:flex;align-items:center;gap:12px;min-width:0">
+          <div id="signedin-avatar"></div>
+          <div style="min-width:0">
+            <div class="auth-title" id="signedin-name">Signed in</div>
+            <div class="auth-sub" id="signedin-email" style="margin-bottom:0"></div>
+          </div>
         </div>
         <span class="badge badge-approved" id="signedin-role">active</span>
       </div>
@@ -562,8 +565,36 @@ async function ensureAuthListener() {
 }
 
 function showSignedIn(session) {
-  document.getElementById('signedin-name').textContent = session?.name || 'Signed in';
-  document.getElementById('signedin-email').textContent = session?.email || '';
+  const name = session?.name || 'Signed in';
+  const email = session?.email || '';
+  document.getElementById('signedin-name').textContent = name;
+  document.getElementById('signedin-email').textContent = email;
+  const avWrap = document.getElementById('signedin-avatar');
+  if (avWrap) {
+    const initial = (name || email || '?')[0].toUpperCase();
+    const makePh = () => {
+      const ph = document.createElement('div');
+      ph.className = 'avatar-placeholder';
+      ph.style.width = '40px';
+      ph.style.height = '40px';
+      ph.style.fontSize = '15px';
+      ph.textContent = initial;
+      return ph;
+    };
+    if (session?.avatarUrl && /^https?:\/\//i.test(session.avatarUrl)) {
+      const img = document.createElement('img');
+      img.className = 'avatar';
+      img.style.width = '40px';
+      img.style.height = '40px';
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      img.src = session.avatarUrl;
+      img.addEventListener('error', () => img.replaceWith(makePh()), { once: true });
+      avWrap.replaceChildren(img);
+    } else {
+      avWrap.replaceChildren(makePh());
+    }
+  }
   const isAdmin = session?.role === 'admin' || session?.projects?.includes('*');
   const roleBadge = document.getElementById('signedin-role');
   roleBadge.textContent = isAdmin ? 'admin' : 'active';

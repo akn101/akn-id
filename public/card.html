@@ -417,7 +417,23 @@ $('btn-signout').addEventListener('click', async () => {
     $('nav-admin').hidden = false;
   }
   const initial = (session.name || session.email || '?')[0].toUpperCase();
-  $('avatar-wrap').innerHTML = `<div class="avatar-placeholder">${escHtml(initial)}</div>`;
+  const makePh = () => {
+    const ph = document.createElement('div');
+    ph.className = 'avatar-placeholder';
+    ph.textContent = initial;
+    return ph;
+  };
+  if (session.avatarUrl && /^https?:\/\//i.test(session.avatarUrl)) {
+    const img = document.createElement('img');
+    img.className = 'avatar';
+    img.alt = '';
+    img.referrerPolicy = 'no-referrer';
+    img.src = session.avatarUrl;
+    img.addEventListener('error', () => img.replaceWith(makePh()), { once: true });
+    $('avatar-wrap').replaceChildren(img);
+  } else {
+    $('avatar-wrap').replaceChildren(makePh());
+  }
 
   if (cardRes.status !== 'fulfilled') {
     show('skeleton-state', false);

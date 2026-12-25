@@ -43,8 +43,26 @@
 }
 .provider-row:first-child { padding-top: 2px; }
 .provider-row:last-child { border-bottom: none; padding-bottom: 2px; }
-.provider-info { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--text); }
-.provider-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.provider-info { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; color: var(--text); min-width: 0; flex: 1; }
+.provider-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 6px; }
+.provider-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.provider-label-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.provider-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  word-break: break-word;
+}
+.badge-bonds {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--accent-strong);
+  background: var(--btn-bg);
+  border: 1px solid var(--btn-border);
+  border-radius: 999px;
+  padding: 1px 7px;
+  letter-spacing: 0.01em;
+}
 .dot-linked { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-bg); }
 .dot-unlinked { background: rgba(255, 255, 255, 0.22); }
 .provider-actions { display: flex; align-items: center; gap: 6px; }
@@ -242,10 +260,10 @@ const APPS = [
 const PROVIDERS = [
   { id: 'google.com', label: 'Google', kind: 'google' },
   { id: 'apple.com', label: 'Apple', bridgeIdp: 'apple' },
-  { id: 'linkedin.com', label: 'LinkedIn', bridgeIdp: 'linkedin' },
-  { id: 'github.com', label: 'GitHub', bridgeIdp: 'github' },
-  { id: 'phone', label: 'Phone number', kind: 'phone' },
-  { id: 'password', label: 'Email / password', kind: 'readonly' },
+  { id: 'linkedin.com', label: 'LinkedIn', bridgeIdp: 'linkedin', bondsKey: 'linkedin' },
+  { id: 'github.com', label: 'GitHub', bridgeIdp: 'github', bondsKey: 'github' },
+  { id: 'phone', label: 'Phone number', kind: 'phone', bondsKey: 'phones' },
+  { id: 'password', label: 'Email / password', kind: 'email', bondsKey: 'emails' },
 ];
 
 const $ = id => document.getElementById(id);
@@ -280,15 +298,31 @@ async function loadFirebase() {
   return fbCtx;
 }
 
+function makeAvatarEl(className, initial, photoURL) {
+  if (photoURL && /^https?:\/\//i.test(photoURL)) {
+    const img = document.createElement('img');
+    img.className = className;
+    img.alt = '';
+    img.src = photoURL;
+    img.referrerPolicy = 'no-referrer';
+    img.addEventListener('error', () => {
+      const ph = document.createElement('div');
+      ph.className = className === 'avatar' ? 'avatar-placeholder' : className;
+      ph.textContent = initial;
+      img.replaceWith(ph);
+    }, { once: true });
+    return img;
+  }
+  const ph = document.createElement('div');
+  ph.className = className === 'avatar' ? 'avatar-placeholder' : className;
+  ph.textContent = initial;
+  return ph;
+}
+
 function renderAvatars(name, email, photoURL) {
   const initial = (name || email || '?')[0].toUpperCase();
-  if (photoURL && /^https?:\/\//i.test(photoURL)) {
-    $('avatar-wrap').innerHTML = `<img class="avatar" src="${escHtml(photoURL)}" alt="">`;
-    $('hero-avatar-wrap').innerHTML = `<img class="hero-avatar" src="${escHtml(photoURL)}" alt="">`;
-  } else {
-    $('avatar-wrap').innerHTML = `<div class="avatar-placeholder">${escHtml(initial)}</div>`;
-    $('hero-avatar-wrap').innerHTML = `<div class="hero-avatar">${escHtml(initial)}</div>`;
-  }
+  $('avatar-wrap').replaceChildren(makeAvatarEl('avatar', initial, photoURL));
+  $('hero-avatar-wrap').replaceChildren(makeAvatarEl('hero-avatar', initial, photoURL));
 }
 
 function renderApps(session) {
@@ -306,15 +340,82 @@ function renderApps(session) {
     : '<div class="empty" style="grid-column:1/-1;padding:18px 0">No apps assigned yet.</div>';
 }
 
-function renderProviders(linkedIds, canEditFirebase) {
+function findIdentityForProvider(identities, providerId) {
+  if (!Array.isArray(identities)) return null;
+  if (providerId === 'google.com') return identities.find(i => i.provider === 'google.com' || /google/i.test(i.providerLabel || '')) || null;
+  if (providerId === 'apple.com') return identities.find(i => i.provider === 'apple.com' || /apple/i.test(i.providerLabel || '')) || null;
+  if (providerId === 'linkedin.com') return identities.find(i => /linkedin/i.test(i.provider || '') || /linkedin/i.test(i.providerLabel || '')) || null;
+  if (providerId === 'github.com') return identities.find(i => /github/i.test(i.provider || '') || /github/i.test(i.providerLabel || '')) || null;
+  if (providerId === 'phone') return identities.find(i => i.provider === 'phone' || /phone/i.test(i.providerLabel || '')) || null;
+  if (providerId === 'password') return identities.find(i => i.provider === 'password' || /email|otp/i.test(i.providerLabel || '')) || null;
+  return null;
+}
+
+function uniqueValues(arr) {
+  const out = [];
+  for (const raw of arr) {
+    const v = String(raw ?? '').trim();
+    if (!v) continue;
+    if (!out.some(e => e.toLowerCase() === v.toLowerCase())) out.push(v);
+  }
+  return out;
+}
+
+function renderProviders(fbLinkedIds, canEditFirebase, me = null, fbUser = null) {
+  const identities = me?.identities || [];
+  const ch = me?.bonds?.channels || {};
   const list = $('providers-list');
-  list.innerHTML = PROVIDERS.map(p => {
-    const isLinked = linkedIds.includes(p.id);
-    let action = `<span style="font-size:12px;color:var(--text-muted)">${isLinked ? 'Connected' : '—'}</span>`;
+
+  const rows = [...PROVIDERS];
+  // Include Steam row when linked in aknID
+  const steamId = identities.find(i => /steam/i.test(i.provider || '') || /steam/i.test(i.providerLabel || ''));
+  if (steamId) rows.push({ id: 'steam', label: 'Steam', kind: 'readonly', forcedIdentity: steamId });
+
+  list.innerHTML = rows.map(p => {
+    const idRow = p.forcedIdentity || findIdentityForProvider(identities, p.id);
+    const isLinked = fbLinkedIds.includes(p.id) || Boolean(idRow);
+
+    let subValues = [];
+    let fromBonds = false;
+
+    if (p.id === 'google.com') {
+      const fbGoogle = fbUser?.providerData?.find(d => d.providerId === 'google.com');
+      subValues = uniqueValues([idRow?.email, fbGoogle?.email, idRow?.subject, me?.email]);
+    } else if (p.id === 'apple.com') {
+      subValues = uniqueValues([idRow?.email, idRow?.subject]);
+    } else if (p.id === 'linkedin.com') {
+      subValues = uniqueValues([idRow?.subject, idRow?.email]);
+      if (!subValues.length && ch.linkedin?.length) { subValues = ch.linkedin.slice(0, 2); fromBonds = true; }
+      else if (!isLinked && ch.linkedin?.length) { subValues = ch.linkedin.slice(0, 2); fromBonds = true; }
+    } else if (p.id === 'github.com') {
+      subValues = uniqueValues([idRow?.subject, idRow?.email]);
+      if (!subValues.length && ch.github?.length) { subValues = ch.github.slice(0, 2); fromBonds = true; }
+      else if (!isLinked && ch.github?.length) { subValues = ch.github.slice(0, 2); fromBonds = true; }
+    } else if (p.id === 'phone') {
+      const fbPhone = fbUser?.phoneNumber;
+      const direct = uniqueValues([fbPhone, idRow?.subject, ...(me?.phoneNumbers || [])]);
+      const bondsPhones = uniqueValues(ch.phones || []);
+      subValues = uniqueValues([...direct, ...bondsPhones]).slice(0, 2);
+      if (!direct.length && bondsPhones.length) fromBonds = true;
+    } else if (p.id === 'password') {
+      const direct = uniqueValues([me?.email, ...(me?.secondaryEmails || []), idRow?.email]);
+      const bondsEmails = uniqueValues(ch.emails || []);
+      subValues = uniqueValues([...direct, ...bondsEmails]).slice(0, 3);
+      if (!direct.length && bondsEmails.length) fromBonds = true;
+    } else if (p.forcedIdentity) {
+      subValues = uniqueValues([p.forcedIdentity.email, p.forcedIdentity.subject]);
+    }
+
+    const bondsBadge = fromBonds ? '<span class="badge-bonds">from Bonds</span>' : '';
+    const subHtml = subValues.length
+      ? `<span class="provider-sub">${escHtml(subValues.join(' · '))}</span>`
+      : '';
+
+    let action = `<span style="font-size:12px;color:${isLinked ? 'var(--ok)' : 'var(--text-muted)'}">${isLinked ? 'Connected' : '—'}</span>`;
     if (p.bridgeIdp) {
       action = `<button type="button" class="btn btn-sm" data-bridge="${escHtml(p.bridgeIdp)}">${isLinked ? 'Reconnect' : 'Link'}</button>`;
     } else if (p.kind === 'google' && canEditFirebase) {
-      action = isLinked && linkedIds.length > 1
+      action = fbLinkedIds.includes('google.com') && fbLinkedIds.length > 1
         ? `<button type="button" class="btn-danger btn-sm" data-unlink="google.com">Unlink</button>`
         : !isLinked
           ? `<button type="button" class="btn btn-sm" data-link="google.com">Link</button>`
@@ -324,11 +425,18 @@ function renderProviders(linkedIds, canEditFirebase) {
         ? `<span style="font-size:12px;color:var(--ok)">Connected</span>`
         : `<button type="button" class="btn btn-sm" data-link="phone">Link</button>`;
     }
+
     return `
       <div class="provider-row">
         <div class="provider-info">
           <span class="provider-dot ${isLinked ? 'dot-linked' : 'dot-unlinked'}"></span>
-          <span>${escHtml(p.label)}</span>
+          <div class="provider-text">
+            <div class="provider-label-row">
+              <span>${escHtml(p.label)}</span>
+              ${bondsBadge}
+            </div>
+            ${subHtml}
+          </div>
         </div>
         <div class="provider-actions">${action}</div>
       </div>`;
@@ -336,38 +444,54 @@ function renderProviders(linkedIds, canEditFirebase) {
 }
 
 let currentFbUser = null;
+let currentMe = null;
 let recaptcha = null;
 let phoneConfirmation = null;
 
 async function init() {
-  // Fast path: authenticate immediately via __session cookie
-  let session = null;
-  try {
-    const res = await fetch(`${API}/auth/session/refresh`, { method: 'POST', credentials: 'include' });
-    if (res.ok) session = await res.json();
-  } catch {
+  // Fast path: authenticate & load /auth/me (identities + Bonds channels/avatar) in parallel
+  const [sessRes, meRes] = await Promise.allSettled([
+    fetch(`${API}/auth/session/refresh`, { method: 'POST', credentials: 'include' }).then(r => r.ok ? r.json() : null),
+    fetch(`${API}/auth/me`, { credentials: 'include' }).then(r => r.ok ? r.json() : null),
+  ]);
+
+  if (sessRes.status !== 'fulfilled') {
     toast('Could not reach api.akn.me.uk — please refresh.', 'err');
     return;
   }
+  const session = sessRes.value;
   if (!session?.authenticated) {
     location.replace(`/?redirect=${encodeURIComponent('https://id.akn.me.uk/account')}`);
     return;
   }
+  currentMe = meRes.status === 'fulfilled' ? meRes.value : null;
 
   const isAdmin = session.role === 'admin' || session.projects?.includes('*');
   $('nav-admin').hidden = !isAdmin;
   $('role-badge').hidden = !isAdmin;
-  $('greeting').textContent = session.name || 'Account';
-  $('account-email').textContent = session.email || '';
+  $('greeting').textContent = currentMe?.name || session.name || 'Account';
+  $('account-email').textContent = currentMe?.email || session.email || '';
   const badge = $('status-badge');
   badge.textContent = session.status || 'approved';
   badge.className = `badge badge-${session.status === 'approved' ? 'approved' : 'pending'}`;
-  renderAvatars(session.name, session.email, null);
+
+  // Only request /auth/me/avatar if Bonds actually has a photo (prevents 404 console noise)
+  const initialAvatar = currentMe?.avatarUrl && (currentMe.avatarSource !== 'bonds' || currentMe.bonds?.hasAvatar)
+    ? currentMe.avatarUrl
+    : (currentMe?.avatarSource === 'bonds' ? null : (session.avatarUrl && !session.avatarUrl.endsWith('/auth/me/avatar') ? session.avatarUrl : null));
+
+  renderAvatars(currentMe?.name || session.name, currentMe?.email || session.email, initialAvatar);
   renderApps(session);
-  setField('f-name', session.name);
-  setField('f-email', session.email);
+  setField('f-name', currentMe?.name || session.name);
+  setField('f-email', currentMe?.email || session.email);
+  setField('f-handle', currentMe?.bonds?.nickname || '');
+  setField('f-phone', currentMe?.phoneNumbers?.[0] || currentMe?.bonds?.channels?.phones?.[0] || '');
+  setField('f-github', currentMe?.bonds?.channels?.github?.[0] || '');
+  setField('f-linkedin', currentMe?.bonds?.channels?.linkedin?.[0] || '');
+  setField('f-instagram', currentMe?.bonds?.channels?.instagram?.[0] || '');
+  setField('f-twitter', currentMe?.bonds?.channels?.twitter?.[0] || '');
   setField('f-tz', Intl.DateTimeFormat().resolvedOptions().timeZone);
-  renderProviders([], false);
+  renderProviders([], false, currentMe, null);
 
   $('skeleton-state').hidden = true;
   $('content').hidden = false;
@@ -402,25 +526,30 @@ async function init() {
       return;
     }
 
-    renderAvatars(session.name || currentFbUser.displayName, session.email || currentFbUser.email, currentFbUser.photoURL);
+    const bestAvatar = currentMe?.bonds?.hasAvatar
+      ? currentMe.avatarUrl
+      : (currentMe?.avatarUrl || currentFbUser.photoURL);
+    renderAvatars(currentMe?.name || session.name || currentFbUser.displayName, currentMe?.email || session.email || currentFbUser.email, bestAvatar);
+
     const linked = currentFbUser.providerData.map(p => p.providerId);
-    renderProviders(linked, true);
+    renderProviders(linked, true, currentMe, currentFbUser);
 
     const snap = await fb.fsMod.getDoc(fb.fsMod.doc(fb.db, 'users', currentFbUser.uid));
     const data = snap.exists() ? snap.data() : {};
-    setField('f-name', data.displayName || session.name || currentFbUser.displayName);
-    setField('f-handle', data.handle);
+    const ch = currentMe?.bonds?.channels || {};
+    setField('f-name', data.displayName || currentMe?.name || session.name || currentFbUser.displayName);
+    setField('f-handle', data.handle || currentMe?.bonds?.nickname);
     setField('f-bio', data.bio);
     setField('f-location', data.location);
     setField('f-website', data.website);
     setField('f-dob', data.dob);
     setField('f-occupation', data.occupation);
-    setField('f-email', currentFbUser.email || session.email);
-    setField('f-phone', currentFbUser.phoneNumber || data.phone);
-    setField('f-twitter', data.social?.twitter);
-    setField('f-instagram', data.social?.instagram);
-    setField('f-github', data.social?.github);
-    setField('f-linkedin', data.social?.linkedin);
+    setField('f-email', currentFbUser.email || currentMe?.email || session.email);
+    setField('f-phone', currentFbUser.phoneNumber || data.phone || currentMe?.phoneNumbers?.[0] || ch.phones?.[0]);
+    setField('f-twitter', data.social?.twitter || ch.twitter?.[0]);
+    setField('f-instagram', data.social?.instagram || ch.instagram?.[0]);
+    setField('f-github', data.social?.github || ch.github?.[0]);
+    setField('f-linkedin', data.social?.linkedin || ch.linkedin?.[0]);
     setField('f-lang', data.preferences?.language || 'en');
     setField('f-tz', data.preferences?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone);
   } catch {
@@ -458,7 +587,7 @@ $('providers-list').addEventListener('click', async e => {
         throw err;
       }
       toast('Google account linked.');
-      renderProviders(currentFbUser.providerData.map(p => p.providerId), true);
+      renderProviders(currentFbUser.providerData.map(p => p.providerId), true, currentMe, currentFbUser);
     } catch (err) {
       toast(err.code === 'auth/credential-already-in-use' ? 'That Google account is already linked elsewhere.' : err.message, 'err');
     } finally { btn.disabled = false; }
@@ -477,7 +606,7 @@ $('providers-list').addEventListener('click', async e => {
       const fb = await loadFirebase();
       await fb.authMod.unlink(currentFbUser, btn.dataset.unlink);
       toast('Provider unlinked.');
-      renderProviders(currentFbUser.providerData.map(p => p.providerId), true);
+      renderProviders(currentFbUser.providerData.map(p => p.providerId), true, currentMe, currentFbUser);
     } catch (err) {
       toast(err.message, 'err');
       btn.disabled = false;
@@ -536,7 +665,7 @@ $('btn-phone-confirm').addEventListener('click', async () => {
     $('phone-link-panel').hidden = true;
     $('phone-step-2').hidden = true;
     toast('Phone number linked.');
-    renderProviders(currentFbUser.providerData.map(p => p.providerId), true);
+    renderProviders(currentFbUser.providerData.map(p => p.providerId), true, currentMe, currentFbUser);
     setField('f-phone', currentFbUser.phoneNumber);
   } catch (err) {
     msg.textContent = err.code === 'auth/invalid-verification-code' ? 'Incorrect code.' : err.message;
