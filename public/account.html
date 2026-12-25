@@ -136,12 +136,22 @@
       <div class="app-grid" id="apps-grid"></div>
     </section>
 
+    <!-- Bonds & Directory (shown when linked) -->
+    <section class="section" id="bonds-section" hidden>
+      <div class="section-head">
+        <div class="section-title">Bonds &amp; directory</div>
+        <a href="https://prm.akn.me.uk" class="btn btn-sm">Open Bonds</a>
+      </div>
+      <div class="card">
+        <div id="bonds-summary" style="font-size:13.5px;color:var(--text);margin-bottom:10px"></div>
+        <div id="bonds-groups" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"></div>
+        <div id="bonds-labels" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+      </div>
+    </section>
+
     <!-- Profile -->
     <section class="section">
       <div class="section-title">Profile</div>
-      <div id="fb-note" class="banner banner-warn" style="margin-bottom:12px" hidden>
-        <span>You are signed in via your shared session cookie. Sign in directly on <a href="/?redirect=https%3A%2F%2Fid.akn.me.uk%2Faccount" style="color:inherit;text-decoration:underline">akn.id</a> to edit profile fields or link Google/Phone.</span>
-      </div>
       <div class="card">
         <div class="field-row">
           <div class="field"><label for="f-name">Display name</label><input type="text" id="f-name" placeholder="Your name" /></div>
@@ -211,9 +221,23 @@
       </div>
     </section>
 
-    <!-- Danger zone -->
+    <!-- Sessions & Security / Danger zone -->
     <section class="section">
-      <div class="section-title">Account</div>
+      <div class="section-title">Sessions &amp; security</div>
+      <div class="card danger-card" style="margin-bottom:12px">
+        <div>
+          <div style="font-size:13.5px;font-weight:500;color:var(--text)">Sign out of all devices</div>
+          <div class="hint" style="margin-top:2px">Revokes refresh tokens and OIDC access tokens across every connected akn service.</div>
+        </div>
+        <div id="revoke-controls">
+          <button type="button" class="btn" id="btn-revoke-all">Revoke all sessions</button>
+        </div>
+        <div id="revoke-confirm" style="display:flex;gap:8px;align-items:center" hidden>
+          <span style="font-size:12.5px;color:var(--warn)">Sign out everywhere?</span>
+          <button type="button" class="btn-danger btn-sm" id="btn-revoke-yes">Confirm</button>
+          <button type="button" class="btn-ghost btn-sm" id="btn-revoke-no">Cancel</button>
+        </div>
+      </div>
       <div class="card danger-card">
         <div>
           <div style="font-size:13.5px;font-weight:500;color:var(--text)">Delete account</div>
@@ -325,19 +349,57 @@ function renderAvatars(name, email, photoURL) {
   $('hero-avatar-wrap').replaceChildren(makeAvatarEl('hero-avatar', initial, photoURL));
 }
 
-function renderApps(session) {
-  const isAdmin = session.role === 'admin' || session.projects?.includes('*');
-  const allowed = APPS.filter(a => isAdmin || session.projects?.includes('*') || session.projects?.includes(a.key));
-  $('apps-grid').innerHTML = allowed.length
-    ? allowed.map(a => `
-        <a class="app-tile" href="${escHtml(a.url)}">
-          <span class="app-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${a.icon}</svg></span>
+function fmtRelative(iso) {
+  if (!iso) return '';
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return '';
+  const diff = Math.max(0, Date.now() - ms);
+  const mins = Math.floor(diff / 60000);
+  if (mins < 2) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 30) return `${days}d ago`;
+  return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
+function renderApps(session, me = null) {
+  const iconByKey = Object.fromEntries(APPS.map(a => [a.key, a.icon]));
+  const fallbackIcon = '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>';
+  const source = (Array.isArray(me?.services) && me.services.length)
+    ? me.services
+    : (Array.isArray(session?.services) && session.services.length)
+      ? session.services
+      : APPS.filter(a => session.role === 'admin' || session.projects?.includes('*') || session.projects?.includes(a.key));
+
+  $('apps-grid').innerHTML = source.length
+    ? source.map(a => {
+        const href = a.ssoUrl || a.url;
+        const icon = iconByKey[a.key] || fallbackIcon;
+        const meta = [a.authType || '', a.lastAccess ? fmtRelative(a.lastAccess) : ''].filter(Boolean).join(' · ');
+        return `
+        <a class="app-tile" href="${escHtml(href)}" title="${escHtml(meta || a.host)}">
+          <span class="app-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${icon}</svg></span>
           <span class="app-tile-meta">
             <span class="app-tile-name">${escHtml(a.name)}</span>
-            <span class="app-tile-host">${escHtml(a.host)}</span>
+            <span class="app-tile-host">${escHtml(meta || a.host)}</span>
           </span>
-        </a>`).join('')
+        </a>`;
+      }).join('')
     : '<div class="empty" style="grid-column:1/-1;padding:18px 0">No apps assigned yet.</div>';
+}
+
+function renderBondsSection(me) {
+  const b = me?.bonds;
+  if (!b?.linked) { $('bonds-section').hidden = true; return; }
+  $('bonds-section').hidden = false;
+  const parts = [b.name || 'Linked contact'];
+  if (b.nickname) parts.push(`"${b.nickname}"`);
+  if (b.hasAvatar) parts.push('photo synced from Bonds');
+  $('bonds-summary').textContent = parts.join(' · ');
+  $('bonds-groups').innerHTML = (b.groups || []).map(g => `<span class="project-chip">${escHtml(g.name || g.id)}</span>`).join('');
+  $('bonds-labels').innerHTML = (b.labels || []).map(l => `<span class="badge-bonds">${escHtml(l.name || l.slug)}</span>`).join('');
 }
 
 function findIdentityForProvider(identities, providerId) {
@@ -480,82 +542,32 @@ async function init() {
     ? currentMe.avatarUrl
     : (currentMe?.avatarSource === 'bonds' ? null : (session.avatarUrl && !session.avatarUrl.endsWith('/auth/me/avatar') ? session.avatarUrl : null));
 
+  const prof = currentMe?.profile || {};
+  const ch = currentMe?.bonds?.channels || {};
+
   renderAvatars(currentMe?.name || session.name, currentMe?.email || session.email, initialAvatar);
-  renderApps(session);
+  renderApps(session, currentMe);
+  renderBondsSection(currentMe);
   setField('f-name', currentMe?.name || session.name);
+  setField('f-handle', prof.handle || currentMe?.bonds?.nickname || '');
+  setField('f-bio', prof.bio || '');
+  setField('f-location', prof.location || '');
+  setField('f-website', prof.website || '');
+  setField('f-dob', prof.dob || '');
+  setField('f-occupation', prof.occupation || '');
   setField('f-email', currentMe?.email || session.email);
-  setField('f-handle', currentMe?.bonds?.nickname || '');
-  setField('f-phone', currentMe?.phoneNumbers?.[0] || currentMe?.bonds?.channels?.phones?.[0] || '');
-  setField('f-github', currentMe?.bonds?.channels?.github?.[0] || '');
-  setField('f-linkedin', currentMe?.bonds?.channels?.linkedin?.[0] || '');
-  setField('f-instagram', currentMe?.bonds?.channels?.instagram?.[0] || '');
-  setField('f-twitter', currentMe?.bonds?.channels?.twitter?.[0] || '');
-  setField('f-tz', Intl.DateTimeFormat().resolvedOptions().timeZone);
-  renderProviders([], false, currentMe, null);
+  setField('f-phone', prof.phone || currentMe?.phoneNumbers?.[0] || ch.phones?.[0] || '');
+  setField('f-twitter', prof.social?.twitter || ch.twitter?.[0] || '');
+  setField('f-instagram', prof.social?.instagram || ch.instagram?.[0] || '');
+  setField('f-github', prof.social?.github || ch.github?.[0] || '');
+  setField('f-linkedin', prof.social?.linkedin || ch.linkedin?.[0] || '');
+  setField('f-lang', prof.preferences?.language || 'en');
+  setField('f-tz', prof.preferences?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone);
+  // Zero Firebase SDK download on normal page load — Google/Phone linking lazy-loads Firebase on click.
+  renderProviders([], true, currentMe, null);
 
   $('skeleton-state').hidden = true;
   $('content').hidden = false;
-
-  // Hydrate Firebase profile fields & provider linking in the background
-  try {
-    const fb = await loadFirebase();
-    fb.authMod.getRedirectResult(fb.auth).catch(e => {
-      if (!e?.code) return;
-      toast(
-        e.code === 'auth/credential-already-in-use'
-          ? 'That account is already linked to another akn.id user.'
-          : e.message,
-        'err'
-      );
-    });
-
-    await new Promise(resolve => {
-      const timer = setTimeout(resolve, 2500);
-      const unsub = fb.authMod.onAuthStateChanged(fb.auth, user => {
-        clearTimeout(timer);
-        unsub();
-        currentFbUser = user || null;
-        resolve();
-      });
-    });
-
-    if (!currentFbUser) {
-      $('fb-note').hidden = false;
-      $('btn-save').disabled = true;
-      $('btn-delete').disabled = true;
-      return;
-    }
-
-    const bestAvatar = currentMe?.bonds?.hasAvatar
-      ? currentMe.avatarUrl
-      : (currentMe?.avatarUrl || currentFbUser.photoURL);
-    renderAvatars(currentMe?.name || session.name || currentFbUser.displayName, currentMe?.email || session.email || currentFbUser.email, bestAvatar);
-
-    const linked = currentFbUser.providerData.map(p => p.providerId);
-    renderProviders(linked, true, currentMe, currentFbUser);
-
-    const snap = await fb.fsMod.getDoc(fb.fsMod.doc(fb.db, 'users', currentFbUser.uid));
-    const data = snap.exists() ? snap.data() : {};
-    const ch = currentMe?.bonds?.channels || {};
-    setField('f-name', data.displayName || currentMe?.name || session.name || currentFbUser.displayName);
-    setField('f-handle', data.handle || currentMe?.bonds?.nickname);
-    setField('f-bio', data.bio);
-    setField('f-location', data.location);
-    setField('f-website', data.website);
-    setField('f-dob', data.dob);
-    setField('f-occupation', data.occupation);
-    setField('f-email', currentFbUser.email || currentMe?.email || session.email);
-    setField('f-phone', currentFbUser.phoneNumber || data.phone || currentMe?.phoneNumbers?.[0] || ch.phones?.[0]);
-    setField('f-twitter', data.social?.twitter || ch.twitter?.[0]);
-    setField('f-instagram', data.social?.instagram || ch.instagram?.[0]);
-    setField('f-github', data.social?.github || ch.github?.[0]);
-    setField('f-linkedin', data.social?.linkedin || ch.linkedin?.[0]);
-    setField('f-lang', data.preferences?.language || 'en');
-    setField('f-tz', data.preferences?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone);
-  } catch {
-    $('fb-note').hidden = false;
-    $('btn-save').disabled = true;
-  }
 }
 
 // Delegated provider actions (no inline onclick)
@@ -572,10 +584,13 @@ $('providers-list').addEventListener('click', async e => {
     $('link-phone-input').focus();
     return;
   }
-  if (btn.dataset.link === 'google.com' && currentFbUser) {
+  if (btn.dataset.link === 'google.com') {
     btn.disabled = true;
     try {
       const fb = await loadFirebase();
+      const user = fb.auth.currentUser;
+      if (!user) { toast('Sign in with Google on akn.id first to link additional providers.', 'err'); return; }
+      currentFbUser = user;
       const provider = new fb.authMod.GoogleAuthProvider();
       try {
         await fb.authMod.linkWithPopup(currentFbUser, provider);
@@ -621,7 +636,6 @@ $('btn-phone-cancel').addEventListener('click', () => {
   $('phone-link-msg').textContent = '';
 });
 $('btn-phone-send').addEventListener('click', async () => {
-  if (!currentFbUser) return;
   const num = $('link-phone-input').value.trim();
   const msg = $('phone-link-msg');
   msg.textContent = '';
@@ -634,6 +648,8 @@ $('btn-phone-send').addEventListener('click', async () => {
   btn.textContent = 'Sending…';
   try {
     const fb = await loadFirebase();
+    currentFbUser = fb.auth.currentUser;
+    if (!currentFbUser) { msg.textContent = 'Sign in on akn.id directly to link a phone number.'; return; }
     if (!recaptcha) {
       recaptcha = new fb.authMod.RecaptchaVerifier(fb.auth, 'recaptcha-holder', { size: 'invisible' });
       await recaptcha.render();
@@ -674,49 +690,75 @@ $('btn-phone-confirm').addEventListener('click', async () => {
   }
 });
 
-// Save profile (single listener)
+// Save profile via akn-api PATCH /auth/me (works for every login method)
 $('btn-save').addEventListener('click', async () => {
-  if (!currentFbUser || !fbCtx) return;
   const btn = $('btn-save');
   const msg = $('save-msg');
   btn.disabled = true;
   btn.textContent = 'Saving…';
   msg.textContent = '';
   msg.className = 'save-msg';
-  const g = id => $(id).value.trim() || null;
+  const g = id => $(id).value.trim();
   try {
-    await fbCtx.fsMod.setDoc(fbCtx.fsMod.doc(fbCtx.db, 'users', currentFbUser.uid), {
-      displayName: g('f-name'),
-      handle: g('f-handle'),
-      bio: g('f-bio'),
-      location: g('f-location'),
-      website: g('f-website'),
-      dob: g('f-dob'),
-      occupation: g('f-occupation'),
-      phone: g('f-phone'),
-      social: {
-        twitter: g('f-twitter'),
-        instagram: g('f-instagram'),
-        github: g('f-github'),
-        linkedin: g('f-linkedin'),
-      },
-      preferences: {
-        language: $('f-lang').value || 'en',
-        timezone: g('f-tz'),
-      },
-      updatedAt: fbCtx.fsMod.serverTimestamp(),
-    }, { merge: true });
-    $('greeting').textContent = g('f-name') || 'Account';
+    const res = await fetch(`${API}/auth/me`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: g('f-name'),
+        handle: g('f-handle'),
+        bio: g('f-bio'),
+        location: g('f-location'),
+        website: g('f-website'),
+        dob: g('f-dob'),
+        occupation: g('f-occupation'),
+        phone: g('f-phone'),
+        social: {
+          twitter: g('f-twitter'),
+          instagram: g('f-instagram'),
+          github: g('f-github'),
+          linkedin: g('f-linkedin'),
+        },
+        preferences: {
+          language: $('f-lang').value || 'en',
+          timezone: g('f-tz'),
+        },
+      }),
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(out.error || 'Could not save changes.');
+    if (out.name) $('greeting').textContent = out.name;
     msg.textContent = 'Changes saved.';
     toast('Profile saved.');
     setTimeout(() => { if (msg.textContent === 'Changes saved.') msg.textContent = ''; }, 3000);
-  } catch {
-    msg.textContent = 'Could not save changes.';
+  } catch (err) {
+    msg.textContent = err.message || 'Could not save changes.';
     msg.className = 'save-msg error';
-    toast('Error saving profile.', 'err');
+    toast(err.message || 'Error saving profile.', 'err');
   } finally {
     btn.disabled = false;
     btn.textContent = 'Save changes';
+  }
+});
+
+// Revoke all sessions
+$('btn-revoke-all').addEventListener('click', () => {
+  $('revoke-controls').hidden = true;
+  $('revoke-confirm').hidden = false;
+});
+$('btn-revoke-no').addEventListener('click', () => {
+  $('revoke-confirm').hidden = true;
+  $('revoke-controls').hidden = false;
+});
+$('btn-revoke-yes').addEventListener('click', async () => {
+  const btn = $('btn-revoke-yes');
+  btn.disabled = true;
+  try {
+    await fetch(`${API}/auth/me/revoke-sessions`, { method: 'POST', credentials: 'include' });
+    location.href = '/?signed_out=1';
+  } catch {
+    toast('Could not revoke sessions.', 'err');
+    btn.disabled = false;
   }
 });
 
@@ -730,9 +772,11 @@ $('btn-delete-no').addEventListener('click', () => {
   $('delete-controls').hidden = false;
 });
 $('btn-delete-yes').addEventListener('click', async () => {
-  if (!currentFbUser || !fbCtx) return;
   try {
-    await fbCtx.authMod.deleteUser(currentFbUser);
+    const fb = await loadFirebase();
+    const user = fb.auth.currentUser;
+    if (!user) { toast('Sign in directly on akn.id first to delete your account.', 'err'); return; }
+    await fb.authMod.deleteUser(user);
     await fetch(`${API}/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
     location.href = '/?signed_out=1';
   } catch (err) {

@@ -601,11 +601,15 @@ function showSignedIn(session) {
   roleBadge.className = `badge ${isAdmin ? 'badge-admin' : 'badge-approved'}`;
   document.getElementById('btn-signedin-admin').hidden = !isAdmin;
 
-  const allowed = APPS.filter(a => hasProjectAccess(session, a.key));
+  const iconByKey = Object.fromEntries(APPS.map(a => [a.key, a.icon]));
+  const fallbackIcon = '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>';
+  const serviceList = Array.isArray(session?.services) && session.services.length
+    ? session.services.map(s => ({ ...s, href: s.ssoUrl || s.url, icon: iconByKey[s.key] || fallbackIcon }))
+    : APPS.filter(a => hasProjectAccess(session, a.key)).map(a => ({ ...a, href: a.url }));
   const grid = document.getElementById('signedin-apps');
-  grid.innerHTML = allowed.length
-    ? allowed.map(a => `
-        <a class="app-tile" href="${escHtml(a.url)}">
+  grid.innerHTML = serviceList.length
+    ? serviceList.map(a => `
+        <a class="app-tile" href="${escHtml(a.href)}">
           <span class="app-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${a.icon}</svg></span>
           <span class="app-tile-meta">
             <span class="app-tile-name">${escHtml(a.name)}</span>

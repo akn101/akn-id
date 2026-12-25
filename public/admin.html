@@ -339,6 +339,7 @@
       <button type="button" class="tab active" data-tab="people">All People</button>
       <button type="button" class="tab" data-tab="pending">Pending</button>
       <button type="button" class="tab" data-tab="attempts">Attempts</button>
+      <button type="button" class="tab" data-tab="services">Services</button>
       <button type="button" class="tab" data-tab="create">Create Person</button>
       <button type="button" class="tab" data-tab="rules">Rules</button>
     </div>
@@ -375,6 +376,31 @@
         <button type="button" class="btn btn-sm" id="btn-attempts-refresh">Refresh</button>
       </div>
       <div class="card card-flush" id="attempts-list"><div class="empty">Open this tab to load sign-in attempts.</div></div>
+    </div>
+
+    <!-- Services -->
+    <div class="tab-panel" id="tab-services">
+      <div class="stat-grid" style="grid-template-columns:repeat(2,1fr);margin-bottom:18px">
+        <div class="card">
+          <div class="section-title">Bonds directory</div>
+          <div id="svc-bonds-health" style="font-size:13px;color:var(--text-secondary)">Loading…</div>
+        </div>
+        <div class="card">
+          <div class="section-title">Nextcloud</div>
+          <div id="svc-nc-health" style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">Loading…</div>
+          <div class="toolbar-group">
+            <button type="button" class="btn btn-sm" id="btn-nc-plan">Preview sync</button>
+            <button type="button" class="btn-primary btn-sm" id="btn-nc-apply">Apply sync</button>
+          </div>
+          <div class="msg" id="nc-sync-msg"></div>
+        </div>
+      </div>
+
+      <div class="section-title">Registered OIDC clients</div>
+      <div class="card card-flush" id="svc-oidc-list" style="margin-bottom:18px"><div class="empty">Open this tab to load connected services.</div></div>
+
+      <div class="section-title">Personal service catalog</div>
+      <div class="card card-flush" id="svc-catalog-list"><div class="empty">Open this tab to load catalog.</div></div>
     </div>
 
     <!-- Create Person -->
@@ -809,6 +835,7 @@ document.querySelectorAll('.tab').forEach(tab => {
     $(`tab-${tab.dataset.tab}`).classList.add('active');
     if (tab.dataset.tab === 'rules') loadRulesTab();
     if (tab.dataset.tab === 'attempts') loadAttempts();
+    if (tab.dataset.tab === 'services') loadServicesTab();
   });
 });
 
@@ -1241,6 +1268,69 @@ $('rules-list').addEventListener('click', async e => {
     try { await api(`/auth/rules/${dbtn.dataset.ruleDel}`, { method: 'DELETE' }); toast('Rule deleted.'); loadRules(); }
     catch (err) { toast(err.message, 'err'); }
   }
+});
+
+async function loadServicesTab() {
+  try {
+    const data = await api('/auth/admin/services');
+    const b = data.bonds || {};
+    $('svc-bonds-health').innerHTML = b.reachable
+      ? `<span class="badge badge-approved">Reachable</span> <span style="margin-left:6px">${escHtml(b.index?.contacts ?? 0)} contacts · ${escHtml(b.index?.keys ?? 0)} keys</span>`
+      : `<span class="badge badge-rejected">Unreachable</span> <span style="margin-left:6px">${escHtml(b.error || 'offline')}</span>`;
+    const nc = data.nextcloud || {};
+    $('svc-nc-health').innerHTML = (nc.ok || nc.reachable)
+      ? `<span class="badge badge-approved">Reachable</span> <span style="margin-left:6px">${escHtml(nc.url || 'cloud.akn.me.uk')}</span>`
+      : `<span class="badge badge-off">Status</span> <span style="margin-left:6px">${escHtml(nc.error || JSON.stringify(nc).slice(0, 80))}</span>`;
+
+    const clients = data.oidcClients || [];
+    $('svc-oidc-list').innerHTML = clients.length
+      ? clients.map(c => `
+          <div class="rule-row">
+            <div class="rule-head">
+              <span class="rule-name">${escHtml(c.name || c.client_id)}</span>
+              ${c.required_project ? `<span class="badge badge-admin">${escHtml(c.required_project)}</span>` : '<span class="badge badge-off">any approved</span>'}
+            </div>
+            <div class="rule-body"><code>${escHtml(c.client_id)}</code> · ${escHtml(c.redirectUriCount)} redirect ${c.redirectUriCount === 1 ? 'URI' : 'URIs'}</div>
+          </div>`).join('')
+      : '<div class="empty">No OIDC clients registered.</div>';
+
+    const catalog = data.services || [];
+    $('svc-catalog-list').innerHTML = catalog.length
+      ? catalog.map(s => `
+          <div class="rule-row">
+            <div class="rule-head">
+              <span class="rule-name"><a href="${escHtml(s.ssoUrl || s.url)}" style="color:inherit;text-decoration:none">${escHtml(s.name)}</a></span>
+              <span class="badge badge-off">${escHtml(s.authType)}</span>
+            </div>
+            <div class="rule-body">${escHtml(s.host)} · key <code>${escHtml(s.key)}</code></div>
+          </div>`).join('')
+      : '<div class="empty">No services configured.</div>';
+  } catch (e) {
+    $('svc-oidc-list').innerHTML = `<div class="empty">${escHtml(e.message)}</div>`;
+  }
+}
+
+$('btn-nc-plan').addEventListener('click', async () => {
+  const btn = $('btn-nc-plan'); btn.disabled = true;
+  $('nc-sync-msg').className = 'msg'; $('nc-sync-msg').textContent = 'Planning…';
+  try {
+    const out = await api('/auth/nextcloud/plan');
+    $('nc-sync-msg').className = 'msg msg-ok';
+    $('nc-sync-msg').textContent = `Plan: ${out.people} people, ${out.wouldChange} would change (${out.totalActions} actions), ${out.noAccount} missing Nextcloud account.`;
+  } catch (e) { $('nc-sync-msg').className = 'msg msg-err'; $('nc-sync-msg').textContent = e.message; }
+  btn.disabled = false;
+});
+$('btn-nc-apply').addEventListener('click', async () => {
+  if (!confirm('Apply Nextcloud group & account sync now?')) return;
+  const btn = $('btn-nc-apply'); btn.disabled = true;
+  $('nc-sync-msg').className = 'msg'; $('nc-sync-msg').textContent = 'Applying…';
+  try {
+    const out = await api('/auth/nextcloud/sync?apply=1', { method: 'POST' });
+    $('nc-sync-msg').className = out.failed ? 'msg msg-err' : 'msg msg-ok';
+    $('nc-sync-msg').textContent = `Synced ${out.scanned}, changed ${out.changed}, failed ${out.failed}.`;
+    toast('Nextcloud sync completed.');
+  } catch (e) { $('nc-sync-msg').className = 'msg msg-err'; $('nc-sync-msg').textContent = e.message; }
+  btn.disabled = false;
 });
 
 $('btn-signout').addEventListener('click', async () => {
