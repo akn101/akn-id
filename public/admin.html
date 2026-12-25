@@ -1137,7 +1137,7 @@ window.deleteRule = async (ruleId, name) => {
 // Sign out
 document.getElementById('btn-signout').addEventListener('click', async () => {
   await fetch(API + '/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
-  location.href = '/';
+  location.href = '/?signed_out=1';
 });
 
 

@@ -195,6 +195,10 @@ getRedirectResult(auth).catch(e => {
       : e.message);
 });
 
+function escHtml(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
 onAuthStateChanged(auth, async user => {
   if (!user) { location.href = '/'; return; }
   document.getElementById('loading').style.display = 'none';
@@ -202,11 +206,11 @@ onAuthStateChanged(auth, async user => {
 
   // Avatar
   const avatarWrap = document.getElementById('avatar-wrap');
-  if (user.photoURL) {
-    avatarWrap.innerHTML = `<img class="avatar" src="${user.photoURL}" alt="">`;
+  if (user.photoURL && /^https?:\/\//i.test(user.photoURL)) {
+    avatarWrap.innerHTML = `<img class="avatar" src="${escHtml(user.photoURL)}" alt="">`;
   } else {
     const initial = (user.displayName || user.email || '?')[0].toUpperCase();
-    avatarWrap.innerHTML = `<div class="avatar-placeholder">${initial}</div>`;
+    avatarWrap.innerHTML = `<div class="avatar-placeholder">${escHtml(initial)}</div>`;
   }
 
   // Profile fields still live in users/{uid}; access does NOT.
@@ -257,7 +261,7 @@ onAuthStateChanged(auth, async user => {
   const projects = data.projects || [];
   const pl = document.getElementById('projects-list');
   pl.innerHTML = projects.length
-    ? projects.map(p => `<span class="project-chip">${p}</span>`).join('')
+    ? projects.map(p => `<span class="project-chip">${escHtml(p)}</span>`).join('')
     : '<span style="font-size:12px;color:var(--text-muted)">No projects assigned</span>';
 
   // Fill form
@@ -298,39 +302,42 @@ onAuthStateChanged(auth, async user => {
     </div>
   `).join('');
 
-  // Save
-  document.getElementById('btn-save').addEventListener('click', async () => {
-    const btn = document.getElementById('btn-save');
-    const msg = document.getElementById('save-msg');
-    btn.disabled = true; msg.textContent = '';
-    const g = id => document.getElementById(id).value.trim();
-    try {
-      await setDoc(doc(db, 'users', user.uid), {
-        displayName: g('f-name') || null,
-        handle: g('f-handle') || null,
-        bio: g('f-bio') || null,
-        location: g('f-location') || null,
-        website: g('f-website') || null,
-        dob: g('f-dob') || null,
-        occupation: g('f-occupation') || null,
-        phone: g('f-phone') || null,
-        social: {
-          twitter: g('f-twitter') || null,
-          instagram: g('f-instagram') || null,
-          github: g('f-github') || null,
-          linkedin: g('f-linkedin') || null,
-        },
-        preferences: {
-          language: g('f-lang') || 'en',
-          timezone: g('f-tz') || null,
-        },
-        updatedAt: serverTimestamp(),
-      }, { merge: true });
-      msg.textContent = 'Saved';
-      setTimeout(() => msg.textContent = '', 3000);
-    } catch (e) { msg.textContent = 'Error saving'; msg.style.color = '#fca5a5'; }
-    btn.disabled = false;
-  });
+  // Save listener registered once below (outside onAuthStateChanged).
+});
+
+document.getElementById('btn-save').addEventListener('click', async () => {
+  const user = auth.currentUser;
+  if (!user) return;
+  const btn = document.getElementById('btn-save');
+  const msg = document.getElementById('save-msg');
+  btn.disabled = true; msg.textContent = ''; msg.style.color = '';
+  const g = id => document.getElementById(id).value.trim();
+  try {
+    await setDoc(doc(db, 'users', user.uid), {
+      displayName: g('f-name') || null,
+      handle: g('f-handle') || null,
+      bio: g('f-bio') || null,
+      location: g('f-location') || null,
+      website: g('f-website') || null,
+      dob: g('f-dob') || null,
+      occupation: g('f-occupation') || null,
+      phone: g('f-phone') || null,
+      social: {
+        twitter: g('f-twitter') || null,
+        instagram: g('f-instagram') || null,
+        github: g('f-github') || null,
+        linkedin: g('f-linkedin') || null,
+      },
+      preferences: {
+        language: g('f-lang') || 'en',
+        timezone: g('f-tz') || null,
+      },
+      updatedAt: serverTimestamp(),
+    }, { merge: true });
+    msg.textContent = 'Saved';
+    setTimeout(() => msg.textContent = '', 3000);
+  } catch (e) { msg.textContent = 'Error saving'; msg.style.color = '#fca5a5'; }
+  btn.disabled = false;
 });
 
 window.linkViaBridge = (idp) => {
@@ -405,9 +412,13 @@ window.unlinkProvider = async (id) => {
   catch (e) { alert(e.message); }
 };
 
-document.getElementById('btn-signout').addEventListener('click', () =>
-  signOut(auth).then(() => location.href = '/')
-);
+document.getElementById('btn-signout').addEventListener('click', async () => {
+  await Promise.allSettled([
+    fetch('https://api.akn.me.uk/auth/logout', { method: 'POST', credentials: 'include' }),
+    signOut(auth),
+  ]);
+  location.href = '/?signed_out=1';
+});
 document.getElementById('btn-delete').addEventListener('click', async () => {
   if (!confirm('Permanently delete your account? This cannot be undone.')) return;
   try { await deleteUser(auth.currentUser); location.href = '/'; }

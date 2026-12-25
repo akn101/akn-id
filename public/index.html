@@ -69,8 +69,14 @@ input::placeholder { color: var(--text-muted); }
 <div class="page">
   <div class="card">
 
+    <!-- Checking session -->
+    <div id="view-checking" class="redirect">
+      <div class="spinner"></div>
+      <p id="checking-msg" style="margin-top:12px">Checking session…</p>
+    </div>
+
     <!-- Sign in -->
-    <div id="view-signin">
+    <div id="view-signin" style="display:none">
       <div class="card-title">Welcome back</div>
       <div class="card-sub">Sign in to continue</div>
       <div class="field"><input type="email" id="email" placeholder="Email" autocomplete="email" /></div>
@@ -151,7 +157,7 @@ input::placeholder { color: var(--text-muted); }
       <div class="field"><input type="text" id="req-reason" placeholder="Why do you want access?" /></div>
       
       <!-- OTP Step -->
-      <div id="otp-group" style="margin-top:16px;padding:16px;background:rgba(255,255,255,0.03);border-radius:8px;border:1px solid rgba(255,255,255,0.06)">
+      <div id="req-otp-group" style="margin-top:16px;padding:16px;background:rgba(255,255,255,0.03);border-radius:8px;border:1px solid rgba(255,255,255,0.06)">
         <div style="font-size:12px;color:rgba(255,255,255,0.5);margin-bottom:8px">Verify your email</div>
         <button class="btn" id="btn-send-request-otp" style="margin-bottom:8px">Send verification code</button>
         <div id="otp-input-group" style="display:none">
@@ -185,11 +191,24 @@ input::placeholder { color: var(--text-muted); }
       <button class="btn" id="btn-rejected-logout" style="margin-top:20px">Sign Out</button>
     </div>
 
+    <!-- Already signed in (no redirect param) -->
+    <div id="view-signedin" style="display:none" class="redirect">
+      <div class="card-title" style="text-align:center">Signed in</div>
+      <p id="signedin-detail" style="margin-top:8px"></p>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:20px">
+        <a href="https://akn.me.uk" class="btn" style="text-decoration:none;text-align:center">Continue to akn.me.uk</a>
+        <a href="/account" class="btn-social" style="text-decoration:none">Manage account</a>
+        <a href="/card" class="btn-social" style="text-decoration:none">My card</a>
+        <a href="/admin" id="btn-signedin-admin" class="btn-social" style="text-decoration:none;display:none">Admin</a>
+        <button class="btn-social" id="btn-signedin-logout" style="margin-top:4px;color:#fca5a5;border-color:rgba(252,165,165,0.2)">Sign Out</button>
+      </div>
+    </div>
+
     <!-- Redirecting -->
     <div id="view-redirect" style="display:none" class="redirect">
       <div class="spinner"></div>
-      <p style="margin-top:12px">Signed in — redirecting in <span id="countdown">5</span>s</p>
-      <a href="/account.html" class="btn" style="display:inline-block;margin-top:16px;width:auto;padding:9px 20px;text-decoration:none">Manage account</a>
+      <p id="redirect-msg" style="margin-top:12px">Redirecting…</p>
+      <a id="redirect-fallback" href="https://akn.me.uk" class="btn" style="display:inline-block;margin-top:14px;width:auto;padding:9px 20px;text-decoration:none">Continue now</a>
     </div>
 
   </div>
@@ -221,6 +240,24 @@ const db = getFirestore(app);
 const params = new URLSearchParams(location.search);
 const redirectTo = params.get('redirect') || null;
 const explicitProject = params.get('project') || null;
+const signedOutParam = params.get('signed_out') === '1';
+
+function safeRedirectUrl(raw) {
+  if (!raw) return null;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== 'https:') return null;
+    const h = u.hostname.toLowerCase();
+    const ok =
+      h === 'akn.me.uk' || h.endsWith('.akn.me.uk') ||
+      h === 'akn.org.uk' || h.endsWith('.akn.org.uk');
+    return ok ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+const safeRedirect = safeRedirectUrl(redirectTo);
 
 const ADMIN_EMAIL = 'kabir.a@akn.me.uk';
 
@@ -229,16 +266,28 @@ const ADMIN_EMAIL = 'kabir.a@akn.me.uk';
 // custom token. Exchange it immediately, and strip it from the URL first so it
 // is not left behind in history, the Referer header, or a copied link.
 const bridgeToken = params.get('customToken');
+let bridgeFailed = false;
 if (bridgeToken) {
   const keep = new URLSearchParams();
-  if (redirectTo) keep.set('redirect', redirectTo);
+  if (safeRedirect) keep.set('redirect', safeRedirect);
   if (explicitProject) keep.set('project', explicitProject);
   const qs = keep.toString();
   const clean = location.pathname + (qs ? '?' + qs : '');
   history.replaceState({}, '', clean);
+  const msgEl = document.getElementById('checking-msg');
+  if (msgEl) msgEl.textContent = 'Completing sign-in…';
   signInWithCustomToken(auth, bridgeToken).catch(err => {
-    console.warn('bridge sign-in failed:', err?.code || err?.message || err);
+    bridgeFailed = true;
+    showView('signin');
+    setError('signin-error', friendlyError(err?.code) || 'Sign-in link expired or invalid. Please try again.');
   });
+}
+
+async function fullSignOut() {
+  await Promise.allSettled([
+    fetch('https://api.akn.me.uk/auth/logout', { method: 'POST', credentials: 'include' }),
+    signOut(auth),
+  ]);
 }
 
 function showView(name) {
@@ -295,7 +344,7 @@ async function handleSignedIn(user) {
   // the backend was returning approved:true, role admin for the same token.
   // It also meant the client decided its own role from an email comparison.
   const idToken = await user.getIdToken();
-  const project = projectFor(redirectTo || 'https://akn.me.uk');
+  const project = projectFor(safeRedirect || 'https://akn.me.uk');
 
   let verdict = null;
   try {
@@ -312,7 +361,15 @@ async function handleSignedIn(user) {
   } catch { /* fall through to the legacy path below */ }
 
   if (verdict) {
-    if (verdict.approved) { finishSignIn(); return; }
+    if (verdict.approved) {
+      finishSignIn({
+        name: verdict.name || user.displayName || null,
+        email: verdict.email || user.email || null,
+        role: verdict.role || 'user',
+        projects: verdict.projects || [],
+      });
+      return;
+    }
     if (verdict.reason === 'rejected' || verdict.reason === 'denied') {
       const detail = document.getElementById('rejected-detail');
       if (detail) detail.textContent = verdict.note || verdict.message || '';
@@ -396,24 +453,136 @@ async function handleSignedIn(user) {
     if (status === 'rejected') { showView('rejected'); return; }
   }
 
-  finishSignIn();
+  finishSignIn({
+    name: user.displayName || null,
+    email: user.email || null,
+    role: snap.exists() ? (snap.data().role || 'user') : (user.email === ADMIN_EMAIL ? 'admin' : 'user'),
+    projects: snap.exists() ? (snap.data().projects || []) : (user.email === ADMIN_EMAIL ? ['*'] : []),
+  });
 }
 
-// Approved. /auth/verify has already set the shared .akn.me.uk cookie, so this
-// only has to count down and send them on.
-function finishSignIn() {
-  showView('redirect');
-  const dest = redirectTo || 'https://akn.me.uk';
-  let n = 5;
-  const cd = document.getElementById('countdown');
-  const iv = setInterval(() => {
-    n--;
-    cd.textContent = n;
-    if (n <= 0) { clearInterval(iv); location.href = dest; }
-  }, 1000);
+function showSignedIn(session) {
+  const detail = document.getElementById('signedin-detail');
+  const who = session?.name && session?.email
+    ? `${session.name} (${session.email})`
+    : (session?.email || session?.name || 'Your account is active.');
+  if (detail) detail.textContent = who;
+  const adminLink = document.getElementById('btn-signedin-admin');
+  if (adminLink) {
+    const isAdmin = session?.role === 'admin' || session?.projects?.includes('*');
+    adminLink.style.display = isAdmin ? '' : 'none';
+  }
+  showView('signedin');
 }
 
-onAuthStateChanged(auth, user => { if (user) handleSignedIn(user); });
+// Approved. /auth/verify (or an existing __session cookie) has already set the
+// shared .akn.me.uk cookie, so redirect immediately when we have a safe target.
+function finishSignIn(session) {
+  if (safeRedirect) {
+    let host = 'destination';
+    try { host = new URL(safeRedirect).hostname; } catch {}
+    const msg = document.getElementById('redirect-msg');
+    if (msg) msg.textContent = `Redirecting to ${host}…`;
+    const fb = document.getElementById('redirect-fallback');
+    if (fb) fb.href = safeRedirect;
+    showView('redirect');
+    location.replace(safeRedirect);
+    return;
+  }
+  showSignedIn(session);
+}
+
+let initialAuthHandled = false;
+let handlingSignOut = signedOutParam;
+let firebaseResolved = false;
+let firebaseFallbackTimer = null;
+
+function hasProjectAccess(session, project) {
+  return Boolean(
+    session?.role === 'admin' ||
+    session?.projects?.includes('*') ||
+    session?.projects?.includes(project)
+  );
+}
+
+async function bootstrapSession() {
+  if (signedOutParam) {
+    const keep = new URLSearchParams();
+    if (safeRedirect) keep.set('redirect', safeRedirect);
+    if (explicitProject) keep.set('project', explicitProject);
+    const qs = keep.toString();
+    history.replaceState({}, '', location.pathname + (qs ? '?' + qs : ''));
+    await fullSignOut();
+    handlingSignOut = false;
+    initialAuthHandled = true;
+    showView('signin');
+    return;
+  }
+
+  if (bridgeToken) return;
+
+  const ctrl = new AbortController();
+  const abortId = setTimeout(() => ctrl.abort(), 4000);
+  try {
+    const res = await fetch('https://api.akn.me.uk/auth/session/refresh', {
+      method: 'POST',
+      credentials: 'include',
+      signal: ctrl.signal,
+    });
+    if (res.ok) {
+      const session = await res.json();
+      if (session?.authenticated) {
+        initialAuthHandled = true;
+        if (safeRedirect) {
+          const project = projectFor(safeRedirect);
+          if (!hasProjectAccess(session, project)) {
+            const detail = document.getElementById('rejected-detail');
+            if (detail) detail.textContent = `Your account does not have access to ${project}.`;
+            showView('rejected');
+            return;
+          }
+        }
+        finishSignIn(session);
+        return;
+      }
+    }
+  } catch { /* fall through to Firebase auth check */ }
+  finally { clearTimeout(abortId); }
+
+  if (!initialAuthHandled && !bridgeFailed) {
+    if (firebaseResolved && !auth.currentUser) {
+      initialAuthHandled = true;
+      showView('signin');
+    } else if (!firebaseFallbackTimer) {
+      firebaseFallbackTimer = setTimeout(() => {
+        if (!initialAuthHandled && !bridgeFailed && !auth.currentUser) {
+          initialAuthHandled = true;
+          showView('signin');
+        }
+      }, 2500);
+    }
+  }
+}
+
+onAuthStateChanged(auth, user => {
+  firebaseResolved = true;
+  if (handlingSignOut) return;
+  if (user) {
+    if (firebaseFallbackTimer) { clearTimeout(firebaseFallbackTimer); firebaseFallbackTimer = null; }
+    if (initialAuthHandled) return;
+    initialAuthHandled = true;
+    handleSignedIn(user);
+    return;
+  }
+  if (!initialAuthHandled && firebaseFallbackTimer && !bridgeToken && !bridgeFailed) {
+    clearTimeout(firebaseFallbackTimer);
+    firebaseFallbackTimer = null;
+    initialAuthHandled = true;
+    showView('signin');
+  }
+});
+
+bootstrapSession();
 
 // Sign in
 document.getElementById('btn-signin').addEventListener('click', async () => {
@@ -452,14 +621,14 @@ let confirmationResult = null, recaptchaVerifier = null;
 // provider already lives.
 for (const [btn, idp] of [['btn-linkedin', 'linkedin'], ['btn-github', 'github'], ['btn-apple', 'apple']]) {
   document.getElementById(btn).addEventListener('click', () => {
-    const dest = redirectTo || 'https://akn.me.uk';
+    const dest = safeRedirect || 'https://akn.me.uk';
     location.href = 'https://api.akn.me.uk/auth/bridge/zitadel/start?idp=' + idp +
       '&redirect=' + encodeURIComponent(dest);
   });
 }
 
 document.getElementById('btn-steam').addEventListener('click', () => {
-  const dest = redirectTo || 'https://akn.me.uk';
+  const dest = safeRedirect || 'https://akn.me.uk';
   location.href = 'https://api.akn.me.uk/auth/bridge/steam/start?redirect=' + encodeURIComponent(dest);
 });
 
@@ -668,11 +837,12 @@ document.getElementById('btn-request').addEventListener('click', async () => {
   btn.textContent = 'Verifying...';
   
   try {
-    // Verify OTP first
+    // Verify OTP — for purpose 'request-access', the backend consumes the code,
+    // creates the pending person record, and notifies the admin directly.
     const verifyRes = await fetch('https://api.akn.me.uk/auth/otp/verify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, otp, purpose: 'request-access' }),
+      body: JSON.stringify({ email, name, otp, purpose: 'request-access' }),
     });
     
     const verifyData = await verifyRes.json();
@@ -683,16 +853,6 @@ document.getElementById('btn-request').addEventListener('click', async () => {
       btn.textContent = 'Send Request';
       return;
     }
-    
-    // OTP verified! Now create the request
-    await addDoc(collection(db, 'requests'), {
-      email,
-      name,
-      reason,
-      createdAt: serverTimestamp(),
-      status: 'pending',
-      emailVerified: true,
-    });
     
     document.getElementById('request-success').textContent = "✓ Request sent — you'll hear back soon";
     document.getElementById('req-email').value = '';
@@ -711,9 +871,16 @@ document.getElementById('btn-request').addEventListener('click', async () => {
   }
 });
 
-// Pending/rejected logout
-document.getElementById('btn-pending-logout').addEventListener('click', () => signOut(auth).then(() => showView('signin')));
-document.getElementById('btn-rejected-logout').addEventListener('click', () => signOut(auth).then(() => showView('signin')));
+// Pending/rejected/signed-in logout
+async function handleSignOutClick() {
+  handlingSignOut = true;
+  await fullSignOut();
+  handlingSignOut = false;
+  showView('signin');
+}
+document.getElementById('btn-pending-logout').addEventListener('click', handleSignOutClick);
+document.getElementById('btn-rejected-logout').addEventListener('click', handleSignOutClick);
+document.getElementById('btn-signedin-logout').addEventListener('click', handleSignOutClick);
 
 function friendlyError(code) {
   return ({

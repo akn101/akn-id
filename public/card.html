@@ -206,7 +206,7 @@ $('btn-save').addEventListener('click', async () => {
 
 $('btn-signout').addEventListener('click', async () => {
   await fetch(API + '/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
-  location.href = '/';
+  location.href = '/?signed_out=1';
 });
 
 (async function init() {
