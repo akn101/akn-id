@@ -1143,12 +1143,21 @@ async function runBondsSimulate() {
     $('sim-msg').textContent = '';
     const eff = r.effective || {};
     const chips = (arr) => arr?.length ? arr.map(x => `<span class="tag-static">${escHtml(x)}</span>`).join('') : '<span class="hint" style="margin:0">none</span>';
+    const contactLine = r.matched
+      ? `<strong>${escHtml(r.contact?.name || r.contact?.contactId || 'Unnamed contact')}</strong> · matched on <code>${escHtml(r.matchedOn || r.type)}</code>${r.ambiguous ? ' · <span style="color:var(--danger)">AMBIGUOUS</span>' : ''}`
+      : '<span style="color:var(--text-muted)">No Bonds contact matched</span>';
+    const noteHtml = r.aknIdNote
+      ? `<div style="margin-top:8px"><div class="hint" style="margin:0 0 4px">aknID note</div><pre style="margin:0;padding:8px;border-radius:6px;background:rgba(255,255,255,0.04);font-size:12px;overflow:auto">${escHtml(r.aknIdNote.body || '')}</pre></div>`
+      : '';
     $('sim-result').innerHTML = `<div class="readonly-stack" style="display:block">
-      <div>${r.matched ? `<strong>${escHtml(r.contact?.name || r.contact?.contactId)}</strong>` : 'No Bonds contact matched'}</div>
-      <div class="hint">Status: ${escHtml(eff.status || 'pending')} · Role: ${escHtml(eff.role || 'user')}</div>
-      <div class="chip-row" style="margin-top:8px">${chips(eff.projects)}</div>
-      <div class="chip-row" style="margin-top:6px">${chips((r.labels || []).map(l => l.name || l.slug).filter(Boolean))}</div>
-      <div class="chip-row" style="margin-top:6px">${chips((r.groups || []).map(g => g.name).filter(Boolean))}</div>
+      <div style="font-size:13px">${contactLine}</div>
+      <div class="hint" style="margin-top:6px">Effective: <strong>${escHtml(eff.status || 'pending')}</strong> · role <strong>${escHtml(eff.role || 'user')}</strong>${eff.reason ? ` · ${escHtml(eff.reason)}` : ''}</div>
+      <div style="margin-top:8px"><div class="hint" style="margin:0 0 4px">Projects</div><div class="chip-row">${chips(eff.projects)}</div></div>
+      <div style="margin-top:8px"><div class="hint" style="margin:0 0 4px">Entitlements</div><div class="chip-row">${chips(eff.entitlements)}</div></div>
+      <div style="margin-top:8px"><div class="hint" style="margin:0 0 4px">Labels</div><div class="chip-row">${chips((r.labels || []).map(l => l.name || l.slug).filter(Boolean))}</div></div>
+      <div style="margin-top:8px"><div class="hint" style="margin:0 0 4px">Groups</div><div class="chip-row">${chips((r.groups || []).map(g => g.name).filter(Boolean))}</div></div>
+      <div class="hint" style="margin-top:8px">Sources: ${escHtml((eff.sources || []).join(', ') || 'default')}</div>
+      ${noteHtml}
     </div>`;
     $('sim-result').style.display = 'block';
   } catch (e) { $('sim-msg').className = 'msg msg-err'; $('sim-msg').textContent = e.message; }
