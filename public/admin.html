@@ -617,6 +617,19 @@
       </div>
     </div>
 
+    <div id="merge-section" style="margin-top:18px;padding:14px;background:rgba(255,255,255,0.03);border:1px solid var(--card-border);border-radius:10px">
+      <div class="section-title" style="margin-bottom:8px">Merge into another person</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <select id="merge-target" style="flex:1;min-width:180px"></select>
+        <button type="button" class="btn-danger btn-sm" id="btn-merge-person" style="height:40px">Merge</button>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--text-secondary);cursor:pointer">
+        <input type="checkbox" id="merge-adopt-avatar" style="width:auto;margin:0" />
+        <span>Copy this person's photo onto the target</span>
+      </label>
+      <div class="msg" id="merge-msg"></div>
+    </div>
+
     <div class="modal-footer">
       <button type="button" class="btn-danger" id="btn-modal-reject">Reject</button>
       <button type="button" class="btn-approve" id="btn-modal-approve">Approve</button>
@@ -777,8 +790,11 @@ function renderPeopleList(people, containerId) {
   if (!people.length) { el.innerHTML = '<div class="empty">No matching people.</div>'; return; }
   el.innerHTML = people.map(p => {
     const initials = (p.name || p.email || '?')[0].toUpperCase();
-    const avatar = p.avatar && /^https?:\/\//i.test(p.avatar)
-      ? `<img src="${escHtml(p.avatar)}" alt="">`
+    const avatarSrc = p.bondsContactId
+      ? `${API}/auth/people/${encodeURIComponent(p.personId)}/avatar`
+      : (p.avatar && /^https?:\/\//i.test(p.avatar) ? p.avatar : '');
+    const avatar = avatarSrc
+      ? `<img src="${escHtml(avatarSrc)}" alt="" referrerpolicy="no-referrer" data-initial="${escHtml(initials)}">`
       : escHtml(initials);
     const projs = (p.projects || []).join(', ') || 'no projects';
     const ents = (p.entitlements || []).join(', ');
@@ -824,6 +840,13 @@ for (const listId of ['people-list', 'pending-list']) {
     const row = e.target.closest('.person-row[data-person]');
     if (row) openEdit(row.dataset.person);
   });
+  // Graceful fallback to initial letter if an avatar image fails to load
+  $(listId).addEventListener('error', e => {
+    const img = e.target;
+    if (img?.tagName === 'IMG' && img.dataset.initial) {
+      img.replaceWith(document.createTextNode(img.dataset.initial));
+    }
+  }, true);
 }
 
 // Tabs
@@ -945,7 +968,37 @@ function fillEditForm(p, identities) {
   $('link-msg').textContent = '';
   $('link-uid').value = '';
   $('link-provider').value = '';
+  $('merge-msg').textContent = '';
+  $('merge-adopt-avatar').checked = false;
+  const others = allPeople.filter(x => x.personId !== editPersonId && !x.is_e2e);
+  $('merge-target').innerHTML = others.length
+    ? others.map(x => `<option value="${escHtml(x.personId)}">${escHtml(x.name || x.personId)}${x.email ? ` (${escHtml(x.email)})` : ''}</option>`).join('')
+    : '<option value="">No other people</option>';
+  $('merge-section').style.display = p.is_e2e ? 'none' : '';
 }
+
+$('btn-merge-person').addEventListener('click', async () => {
+  const targetPersonId = $('merge-target').value;
+  if (!editPersonId || !targetPersonId) return;
+  const adoptAvatar = $('merge-adopt-avatar').checked;
+  const target = allPeople.find(x => x.personId === targetPersonId);
+  if (!confirm(`Merge this duplicate record into "${target?.name || targetPersonId}"? All identities and identifiers move over, and this duplicate row is deleted.`)) return;
+  const btn = $('btn-merge-person'); btn.disabled = true;
+  try {
+    const out = await api(`/auth/people/${encodeURIComponent(editPersonId)}/merge`, {
+      method: 'POST',
+      body: { targetPersonId, adoptAvatar },
+    });
+    closeModal();
+    toast(`Merged (${out.movedIdentities} identities moved).`);
+    await loadPeople();
+  } catch (e) {
+    $('merge-msg').className = 'msg msg-err';
+    $('merge-msg').textContent = e.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 $('edit-identities').addEventListener('click', async e => {
   const btn = e.target.closest('button[data-unlink-uid]');
