@@ -127,6 +127,11 @@
 }
 .btn-social-icon:hover { background: rgba(255, 255, 255, 0.09); color: var(--text); border-color: var(--card-border-strong); }
 .btn-social-icon svg { flex-shrink: 0; }
+.phone-mode-btn.active {
+  background: rgba(255,255,255,0.12);
+  color: var(--text);
+  border-color: rgba(255,255,255,0.28);
+}
 .auth-links {
   display: flex;
   justify-content: space-between;
@@ -303,7 +308,7 @@
         <button type="button" class="btn-social-icon" id="btn-linkedin" title="Sign in with LinkedIn" aria-label="Sign in with LinkedIn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.45v6.29zM5.34 7.43a2.06 2.06 0 110-4.13 2.06 2.06 0 010 4.13zm1.78 13.02H3.55V9h3.57v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.72v20.56C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.72V1.72C24 .77 23.2 0 22.22 0z"/></svg>
         </button>
-        <button type="button" class="btn-social-icon" id="btn-phone" title="Sign in with Phone SMS" aria-label="Sign in with Phone SMS">
+        <button type="button" class="btn-social-icon" id="btn-phone" title="Sign in with Phone (Call or SMS)" aria-label="Sign in with Phone (Call or SMS)">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 8.81 19.79 19.79 0 01.01 2.18 2 2 0 012 .01h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 7.91a16 16 0 006.18 6.18l1.27-.83a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
         </button>
         <button type="button" class="btn-social-icon" id="btn-steam" title="Sign in with Steam" aria-label="Sign in with Steam">
@@ -341,22 +346,46 @@
     <!-- Phone Sign In -->
     <div id="view-phone" style="display:none">
       <div class="auth-title">Phone sign in</div>
-      <div class="auth-sub">Enter your linked number in international format.</div>
-      <div id="phone-group">
-        <div class="field">
-          <label for="phone-input">Phone number</label>
-          <input type="tel" id="phone-input" placeholder="+44 7700 900000" autocomplete="tel" />
-        </div>
-        <button type="button" class="btn-primary btn-block" id="btn-send-otp">Send code</button>
+      <div class="auth-sub" id="phone-sub">Verify by calling aknPBX or by SMS code.</div>
+
+      <div class="phone-mode-tabs" role="tablist" aria-label="Phone verification method" style="display:flex;gap:6px;margin:0 0 14px">
+        <button type="button" class="btn-ghost btn-sm phone-mode-btn active" id="tab-phone-call" role="tab" aria-selected="true" style="flex:1;justify-content:center;border-radius:6px">Call to verify</button>
+        <button type="button" class="btn-ghost btn-sm phone-mode-btn" id="tab-phone-sms" role="tab" aria-selected="false" style="flex:1;justify-content:center;border-radius:6px">SMS code</button>
       </div>
-      <div id="otp-group" style="display:none">
-        <div class="field">
-          <label for="otp-input">6-digit SMS code</label>
-          <input type="tel" id="otp-input" placeholder="000000" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="font-family:ui-monospace,monospace;font-size:18px;text-align:center;letter-spacing:6px" />
+
+      <div id="phone-call-panel">
+        <ol class="hint" style="margin:0 0 14px;padding:10px 12px 10px 28px;border-radius:6px;background:rgba(255,255,255,0.03);border:1px solid var(--card-border);font-size:12.5px;line-height:1.55">
+          <li>Call <a id="pcc-number-link" href="#" style="color:var(--text);font-family:ui-monospace,monospace;font-weight:600;text-decoration:underline;text-underline-offset:2px">—</a> <button type="button" id="pcc-copy-btn" class="btn-ghost btn-sm" style="padding:1px 7px;font-size:11px;margin-left:4px;border-radius:4px">Copy</button></li>
+          <li>Press <kbd id="pcc-shortcut" style="font-family:ui-monospace,monospace;padding:0 5px;border:1px solid var(--card-border);border-radius:4px;background:rgba(255,255,255,0.06)">*</kbd> during the chime or greeting</li>
+          <li>Enter the 6-digit code below</li>
+        </ol>
+        <div id="pcc-code-box" style="display:none;text-align:center;padding:14px 12px;margin:0 0 12px;border-radius:6px;background:rgba(255,255,255,0.04);border:1px solid var(--card-border)">
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin-bottom:6px">One-time code</div>
+          <div id="pcc-code" style="font-family:ui-monospace,monospace;font-size:28px;font-weight:600;letter-spacing:4px;color:var(--text)">—</div>
+          <div id="pcc-status" style="font-size:12px;color:var(--muted);margin-top:8px">Waiting for your call…</div>
+          <div id="pcc-timer" style="font-size:11px;color:var(--muted);margin-top:3px"></div>
         </div>
-        <button type="button" class="btn-primary btn-lg btn-block" id="btn-verify-otp">Verify &amp; sign in</button>
+        <button type="button" class="btn-primary btn-block" id="btn-pcc-start">Get verification code</button>
       </div>
-      <div id="recaptcha-container"></div>
+
+      <div id="phone-sms-panel" style="display:none">
+        <div id="phone-group">
+          <div class="field">
+            <label for="phone-input">Phone number</label>
+            <input type="tel" id="phone-input" placeholder="+44 7700 900000" autocomplete="tel" />
+          </div>
+          <button type="button" class="btn-primary btn-block" id="btn-send-otp">Send code</button>
+        </div>
+        <div id="otp-group" style="display:none">
+          <div class="field">
+            <label for="otp-input">6-digit SMS code</label>
+            <input type="tel" id="otp-input" placeholder="000000" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="font-family:ui-monospace,monospace;font-size:18px;text-align:center;letter-spacing:6px" />
+          </div>
+          <button type="button" class="btn-primary btn-lg btn-block" id="btn-verify-otp">Verify &amp; sign in</button>
+        </div>
+        <div id="recaptcha-container"></div>
+      </div>
+
       <div class="error-msg" id="phone-error" role="alert"></div>
       <div class="toggle"><a id="link-phone-back" role="button" tabindex="0">Back to sign in</a></div>
     </div>
@@ -605,6 +634,7 @@ if (safeRedirect) {
 }
 
 function showView(name) {
+  if (name !== 'phone' && typeof stopPhoneCallPolling === 'function') stopPhoneCallPolling();
   const target = document.getElementById(`view-${name}`);
   if (!target) return;
   document.querySelectorAll('[id^="view-"]').forEach(el => {
@@ -737,15 +767,18 @@ async function fullSignOut() {
 }
 
 let currentPendingUser = null;
+let currentAccessRequestToken = null;
 
 function openPendingView(user, verdict = {}) {
   currentPendingUser = user;
+  currentAccessRequestToken = verdict.accessRequestToken || null;
   const isPhoneUnlinked = verdict.reason === 'phone_not_linked';
-  const method = isPhoneUnlinked
-    ? 'Phone SMS'
-    : (user?.providerData?.[0]?.providerId || (user?.uid || '').split('_')[0] || '—');
+  const method = verdict.methodLabel || (isPhoneUnlinked
+    ? 'Phone'
+    : (user?.providerData?.[0]?.providerId || (user?.uid || '').split('_')[0] || '—'));
+  const phoneDisplay = verdict.phone || user?.phoneNumber || '';
   const rows = [
-    ['Signed in as', verdict.email || user?.email || user?.phoneNumber || '—'],
+    ['Signed in as', verdict.email || user?.email || phoneDisplay || '—'],
     ['Name', verdict.name || user?.displayName || '—'],
     ['Method', method],
   ];
@@ -757,8 +790,8 @@ function openPendingView(user, verdict = {}) {
   document.getElementById('p-name').value = req?.name || verdict.name || user?.displayName || '';
   document.getElementById('p-email').value = req?.contactEmail || '';
   const phoneEl = document.getElementById('p-phone');
-  phoneEl.value = req?.phone || user?.phoneNumber || '';
-  phoneEl.readOnly = Boolean(isPhoneUnlinked && user?.phoneNumber);
+  phoneEl.value = req?.phone || phoneDisplay;
+  phoneEl.readOnly = Boolean(isPhoneUnlinked && phoneDisplay);
   document.getElementById('p-social').value = req?.social || '';
   document.getElementById('p-rel').value = req?.relationship || '';
   document.getElementById('p-note').value = req?.note || '';
@@ -978,15 +1011,205 @@ document.getElementById('btn-steam').addEventListener('click', () => {
   location.href = `${API}/auth/bridge/steam/start?redirect=${encodeURIComponent(dest)}`;
 });
 
-// Phone sign-in (lazy-loads Firebase Auth only on click)
+// Phone sign-in (aknPBX Call-to-Verify primary + Firebase SMS fallback)
 let confirmationResult = null;
 let recaptchaVerifier = null;
+let pccPollTimer = null;
+let pccCountdownTimer = null;
+let pccActiveChallenge = null;
+let pccConfigCache = null;
+
+const PCC_STORAGE_KEY = 'aknid_pcc_challenge';
+
+function stopPhoneCallPolling() {
+  if (pccPollTimer) { clearInterval(pccPollTimer); pccPollTimer = null; }
+  if (pccCountdownTimer) { clearInterval(pccCountdownTimer); pccCountdownTimer = null; }
+}
+
+function setPhoneMode(mode) {
+  const isCall = mode === 'call';
+  document.getElementById('tab-phone-call').classList.toggle('active', isCall);
+  document.getElementById('tab-phone-call').setAttribute('aria-selected', String(isCall));
+  document.getElementById('tab-phone-sms').classList.toggle('active', !isCall);
+  document.getElementById('tab-phone-sms').setAttribute('aria-selected', String(!isCall));
+  document.getElementById('phone-call-panel').style.display = isCall ? '' : 'none';
+  document.getElementById('phone-sms-panel').style.display = isCall ? 'none' : '';
+  document.getElementById('phone-sub').textContent = isCall
+    ? 'Call aknPBX from your phone and enter the 6-digit code.'
+    : 'Enter your linked number in international format.';
+  setError('phone-error', '');
+  if (!isCall) {
+    stopPhoneCallPolling();
+    document.getElementById('phone-input').focus();
+  }
+}
+
+function formatPccCode(code) {
+  const s = String(code || '');
+  return s.length === 6 ? `${s.slice(0, 3)} ${s.slice(3)}` : s;
+}
+
+function renderPccChallenge(ch) {
+  pccActiveChallenge = ch;
+  const link = document.getElementById('pcc-number-link');
+  const num = ch.callNumber || '';
+  link.textContent = num || '—';
+  link.href = num ? `tel:${num.replace(/[^\d+]/g, '')}` : '#';
+  document.getElementById('pcc-shortcut').textContent = ch.shortcutKey || '*';
+  document.getElementById('pcc-code').textContent = formatPccCode(ch.code);
+  document.getElementById('pcc-code-box').style.display = '';
+  document.getElementById('pcc-status').textContent = 'Waiting for your call…';
+  document.getElementById('btn-pcc-start').textContent = 'New code';
+  startPccTimers(ch);
+}
+
+function startPccTimers(ch) {
+  stopPhoneCallPolling();
+  const expMs = Date.parse(ch.expiresAt || '');
+  const updateTimer = () => {
+    const rem = Math.max(0, Math.floor((expMs - Date.now()) / 1000));
+    const mm = Math.floor(rem / 60);
+    const ss = String(rem % 60).padStart(2, '0');
+    document.getElementById('pcc-timer').textContent = rem > 0 ? `Expires in ${mm}:${ss}` : 'Code expired';
+    if (rem <= 0) {
+      stopPhoneCallPolling();
+      try { sessionStorage.removeItem(PCC_STORAGE_KEY); } catch {}
+      document.getElementById('pcc-status').textContent = 'Expired — generate a new code.';
+    }
+  };
+  updateTimer();
+  pccCountdownTimer = setInterval(updateTimer, 1000);
+
+  pccPollTimer = setInterval(async () => {
+    try {
+      const r = await fetchWithTimeout(`${API}/auth/phone-call/status?challengeId=${encodeURIComponent(ch.challengeId)}`, {}, 6000);
+      const data = await r.json().catch(() => ({}));
+      if (data.status === 'verified') {
+        stopPhoneCallPolling();
+        try { sessionStorage.removeItem(PCC_STORAGE_KEY); } catch {}
+        document.getElementById('pcc-status').textContent = `Verified${data.maskedPhone ? ` (${data.maskedPhone})` : ''} — signing you in…`;
+        await completePhoneCallSignIn(ch.challengeId);
+      } else if (data.status === 'expired' || data.status === 'consumed') {
+        stopPhoneCallPolling();
+        try { sessionStorage.removeItem(PCC_STORAGE_KEY); } catch {}
+        document.getElementById('pcc-status').textContent = 'Code expired — generate a new code.';
+      }
+    } catch {}
+  }, 2000);
+}
+
+async function completePhoneCallSignIn(challengeId) {
+  try {
+    const r = await fetchWithTimeout(`${API}/auth/phone-call/sign-in`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ challengeId }),
+    }, 12000);
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 403 && data.reasonCode === 'PHONE_NOT_LINKED') {
+      openPendingView(null, {
+        reason: 'phone_not_linked',
+        phone: data.phone,
+        methodLabel: 'Phone (aknPBX call)',
+        accessRequestToken: data.accessRequestToken,
+      });
+      return;
+    }
+    if (!r.ok || !data.customToken) {
+      setError('phone-error', data.error || 'Could not complete phone verification.');
+      document.getElementById('pcc-status').textContent = 'Verification failed.';
+      return;
+    }
+    const fb = await ensureAuthListener();
+    await fb.signInWithCustomToken(fb.auth, data.customToken);
+  } catch (err) {
+    setError('phone-error', 'Network error finishing sign-in.');
+  }
+}
+
+async function startPhoneCallChallenge() {
+  const btn = document.getElementById('btn-pcc-start');
+  btn.disabled = true;
+  btn.textContent = 'Generating…';
+  setError('phone-error', '');
+  try {
+    const r = await fetchWithTimeout(`${API}/auth/phone-call/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    }, 10000);
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data.challengeId) {
+      setError('phone-error', data.error || 'Phone call verification unavailable.');
+      btn.textContent = 'Get verification code';
+      return;
+    }
+    try { sessionStorage.setItem(PCC_STORAGE_KEY, JSON.stringify(data)); } catch {}
+    renderPccChallenge(data);
+  } catch {
+    setError('phone-error', 'Could not reach verification server.');
+    btn.textContent = 'Get verification code';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function initPhoneCallView() {
+  if (!pccConfigCache) {
+    try {
+      const r = await fetchWithTimeout(`${API}/auth/phone-call/config`, {}, 5000);
+      if (r.ok) pccConfigCache = await r.json();
+    } catch {}
+  }
+  if (!pccConfigCache?.enabled) {
+    setPhoneMode('sms');
+    return;
+  }
+  setPhoneMode('call');
+  const link = document.getElementById('pcc-number-link');
+  const num = pccConfigCache.callNumber || '';
+  link.textContent = num || '—';
+  link.href = num ? `tel:${num.replace(/[^\d+]/g, '')}` : '#';
+  document.getElementById('pcc-shortcut').textContent = pccConfigCache.shortcutKey || '*';
+
+  // Reuse an unexpired challenge from sessionStorage so re-opening doesn't burn rate limit.
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(PCC_STORAGE_KEY) || 'null');
+    if (saved?.challengeId && Date.parse(saved.expiresAt || '') > Date.now() + 15000) {
+      renderPccChallenge(saved);
+      return;
+    }
+  } catch {}
+  await startPhoneCallChallenge();
+}
+
+document.getElementById('tab-phone-call').addEventListener('click', () => {
+  setPhoneMode('call');
+  if (pccActiveChallenge && Date.parse(pccActiveChallenge.expiresAt || '') > Date.now() + 5000) {
+    startPccTimers(pccActiveChallenge);
+  }
+});
+document.getElementById('tab-phone-sms').addEventListener('click', () => setPhoneMode('sms'));
+document.getElementById('btn-pcc-start').addEventListener('click', startPhoneCallChallenge);
+document.getElementById('pcc-copy-btn').addEventListener('click', async () => {
+  const num = document.getElementById('pcc-number-link').textContent.trim();
+  if (!num || num === '—') return;
+  try {
+    await navigator.clipboard.writeText(num);
+    const btn = document.getElementById('pcc-copy-btn');
+    btn.textContent = 'Copied';
+    setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+  } catch {}
+});
+
 document.getElementById('btn-phone').addEventListener('click', async () => {
   showView('phone');
   setError('phone-error', '');
-  document.getElementById('phone-input').focus();
+  await initPhoneCallView();
 });
-document.getElementById('link-phone-back').addEventListener('click', () => showView('signin'));
+document.getElementById('link-phone-back').addEventListener('click', () => {
+  stopPhoneCallPolling();
+  showView('signin');
+});
 document.getElementById('phone-input').addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-send-otp').click(); }
 });
@@ -1226,7 +1449,7 @@ document.getElementById('btn-pending-edit').addEventListener('click', () => {
 document.getElementById('pending-form').addEventListener('submit', async e => {
   e.preventDefault();
   setError('pending-error', '');
-  if (!currentPendingUser) {
+  if (!currentPendingUser && !currentAccessRequestToken) {
     setError('pending-error', 'Your session expired. Please sign in again.');
     return;
   }
@@ -1245,12 +1468,14 @@ document.getElementById('pending-form').addEventListener('submit', async e => {
   btn.disabled = true;
   btn.textContent = 'Sending…';
   try {
-    const idToken = await currentPendingUser.getIdToken(true);
+    const authBody = currentAccessRequestToken
+      ? { accessRequestToken: currentAccessRequestToken }
+      : { idToken: await currentPendingUser.getIdToken(true) };
     const res = await fetchWithTimeout(`${API}/auth/access-request`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({ idToken, name, contactEmail, phone, social, relationship, requestedApps, note }),
+      body: JSON.stringify({ ...authBody, name, contactEmail, phone, social, relationship, requestedApps, note }),
     }, 10000);
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {

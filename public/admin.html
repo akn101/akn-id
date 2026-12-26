@@ -1885,12 +1885,28 @@ $('btn-rule-save').addEventListener('click', async () => {
 async function loadRules() {
   const el = $('rules-list');
   try {
-    const { rules = [] } = await api('/auth/rules');
+    const [{ rules = [] }, sharesRes] = await Promise.all([
+      api('/auth/rules'),
+      api('/auth/nextcloud/shares').catch(() => ({ shares: [] })),
+    ]);
+    const sharesByGroup = new Map();
+    for (const s of (sharesRes.shares || [])) {
+      if (Number(s.shareType) === 1 && s.shareWith) {
+        const list = sharesByGroup.get(s.shareWith) || [];
+        list.push(`${s.path} (${s.permissionLabel === 'read-write' ? 'Read & Write' : 'Read-only'})`);
+        sharesByGroup.set(s.shareWith, list);
+      }
+    }
     if (!rules.length) { el.innerHTML = '<div class="empty">No rules configured.</div>'; return; }
     el.innerHTML = rules.map(r => {
       const match = [...(r.match?.groups || []).map(g => g.name || `group ${g.id}`), ...(r.match?.labels || []).map(l => l.name || l.slug)].join(r.match?.mode === 'all' ? ' AND ' : ' OR ');
-      const grants = [...(r.grant?.projects || []), ...(r.grant?.entitlements || [])].join(', ');
+      const ents = r.grant?.entitlements || [];
+      const grants = [...(r.grant?.projects || []), ...ents].join(', ');
+      const folderHints = ents.flatMap(g => sharesByGroup.get(g) || []);
       const on = r.enabled !== false;
+      const hintHtml = folderHints.length
+        ? `<div class="hint" style="margin:4px 0 0">Nextcloud folder${folderHints.length === 1 ? '' : 's'}: ${folderHints.map(f => `<code>${escHtml(f)}</code>`).join(' · ')}</div>`
+        : '';
       return `<div class="rule-row">
         <div class="rule-head">
           <span class="rule-name">${escHtml(r.name)}</span>
@@ -1899,6 +1915,7 @@ async function loadRules() {
           <button type="button" class="btn-danger btn-sm" data-rule-del="${escHtml(r.id)}" data-rule-name="${escHtml(r.name)}">Delete</button>
         </div>
         <div class="rule-body">${escHtml(match || 'no match')} → ${escHtml(grants || 'nothing')}</div>
+        ${hintHtml}
       </div>`;
     }).join('');
   } catch (e) { el.innerHTML = `<div class="empty">${escHtml(e.message)}</div>`; }
