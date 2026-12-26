@@ -456,6 +456,47 @@
       <div class="section-title">Active Nextcloud shares</div>
       <div class="card card-flush" id="nc-shares-list" style="margin-bottom:20px"><div class="empty">Loading…</div></div>
 
+      <div class="card" id="nc-gf-card" style="margin-bottom:20px">
+        <div class="section-title">Team / Group Folders (Nextcloud)</div>
+        <div class="hint" style="margin:0 0 12px">True shared roots managed by <code>groupfolders</code> with independent quotas and per-group permissions — they never depend on a single user&rsquo;s home directory.</div>
+        <div class="field-row">
+          <div class="field">
+            <label for="nc-gf-name">Folder name</label>
+            <input type="text" id="nc-gf-name" placeholder="e.g. Arkwright Shared" />
+          </div>
+          <div class="field" style="max-width:200px">
+            <label for="nc-gf-quota">Quota</label>
+            <select id="nc-gf-quota">
+              <option value="">Unlimited</option>
+              <option value="100 MB">100 MB</option>
+              <option value="500 MB">500 MB</option>
+              <option value="1 GB">1 GB</option>
+              <option value="5 GB">5 GB</option>
+              <option value="10 GB">10 GB</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="nc-gf-group">Initial managed group (optional)</label>
+            <input type="text" id="nc-gf-group" placeholder="nextcloud:arkwright" />
+          </div>
+          <div class="field" style="max-width:200px">
+            <label for="nc-gf-perms">Permissions</label>
+            <select id="nc-gf-perms">
+              <option value="1">Read-only</option>
+              <option value="15">Read &amp; write</option>
+              <option value="31">All</option>
+            </select>
+          </div>
+        </div>
+        <div class="toolbar-group">
+          <button type="button" class="btn-primary btn-sm" id="btn-nc-gf-create">Create group folder</button>
+        </div>
+        <div class="msg" id="nc-gf-msg"></div>
+        <div id="nc-gf-list" style="margin-top:14px"><div class="empty" style="padding:14px">Loading…</div></div>
+      </div>
+
       <div class="section-title">Bonds scoping across aknID people</div>
       <div class="hint" style="margin:0 0 10px">Bonds itself uses vault-level permissions; <code>aknID</code> scopes who gets self-service card editing and per-vault entitlements (<code>bonds:card:self</code>, <code>bonds:vault:&lt;id&gt;:read|edit</code>).</div>
       <div class="card card-flush" id="bonds-scope-list"><div class="empty">Loading…</div></div>
@@ -565,7 +606,7 @@
       </div>
 
       <div class="card" style="margin-bottom:18px">
-        <div class="section-title">New rule</div>
+        <div class="section-title" id="rule-form-heading">New rule</div>
         <div class="field-row">
           <div class="field"><label for="r-name">Name</label><input type="text" id="r-name" placeholder="Family → Letters, Photos &amp; Music" /></div>
           <div class="field"><label for="r-mode">Match</label>
@@ -600,9 +641,23 @@
             </div>
           </div>
         </div>
+        <div class="field" style="max-width:260px">
+          <label for="r-nc-quota">Nextcloud storage quota (optional)</label>
+          <select id="r-nc-quota">
+            <option value="">Default (unchanged)</option>
+            <option value="0 B">0 B (read-only guest)</option>
+            <option value="100 MB">100 MB</option>
+            <option value="500 MB">500 MB</option>
+            <option value="1 GB">1 GB</option>
+            <option value="5 GB">5 GB</option>
+            <option value="10 GB">10 GB</option>
+            <option value="none">Unlimited</option>
+          </select>
+        </div>
         <div class="toolbar-group" style="margin-top:6px">
           <button type="button" class="btn btn-sm" id="btn-rule-preview">Preview blast radius</button>
           <button type="button" class="btn-approve btn-sm" id="btn-rule-save" disabled>Save rule</button>
+          <button type="button" class="btn btn-sm" id="btn-rule-cancel" style="display:none">Cancel edit</button>
         </div>
         <div class="msg" id="rule-msg"></div>
         <div id="rule-preview" style="display:none;margin-top:14px"></div>
@@ -711,9 +766,24 @@
 
     <div style="margin-top:18px">
       <div class="section-title">Secondary emails &amp; phone numbers</div>
-      <div class="field">
-        <label for="edit-nc-uid">Nextcloud UID (optional override)</label>
-        <input type="text" id="edit-nc-uid" placeholder="Defaults to email when blank" />
+      <div class="field-row">
+        <div class="field">
+          <label for="edit-nc-uid">Nextcloud UID (optional override)</label>
+          <input type="text" id="edit-nc-uid" placeholder="Defaults to email when blank" />
+        </div>
+        <div class="field" style="max-width:240px">
+          <label for="edit-nc-quota">Nextcloud storage quota</label>
+          <select id="edit-nc-quota">
+            <option value="">Default (from rules)</option>
+            <option value="0 B">0 B (read-only guest)</option>
+            <option value="100 MB">100 MB</option>
+            <option value="500 MB">500 MB</option>
+            <option value="1 GB">1 GB</option>
+            <option value="5 GB">5 GB</option>
+            <option value="10 GB">10 GB</option>
+            <option value="none">Unlimited</option>
+          </select>
+        </div>
       </div>
       <div class="field">
         <label for="edit-secondary-emails">Secondary emails (one per line)</label>
@@ -1255,10 +1325,108 @@ function renderBondsScopeList() {
   }).join('');
 }
 
+async function loadNcGroupFolders() {
+  const el = $('nc-gf-list');
+  try {
+    const res = await api('/auth/nextcloud/groupfolders');
+    if (!res.installed) {
+      el.innerHTML = '<div class="empty" style="padding:14px">Nextcloud <code>groupfolders</code> app is not installed.</div>';
+      return;
+    }
+    const folders = res.folders || [];
+    if (!folders.length) {
+      el.innerHTML = '<div class="empty" style="padding:14px">No group folders yet. Create one above.</div>';
+      return;
+    }
+    el.innerHTML = folders.map(f => {
+      const grpChips = (f.groups || []).length
+        ? f.groups.map(g => `<span class="tag-static" style="display:inline-flex;align-items:center;gap:6px"><code>${escHtml(g.group)}</code> (${escHtml(g.permissionLabel)}) <button type="button" class="btn-danger btn-sm" style="padding:0 5px;font-size:11px;line-height:1.4" data-gf-rm-id="${escHtml(f.id)}" data-gf-rm-group="${escHtml(g.group)}" aria-label="Remove ${escHtml(g.group)}">×</button></span>`).join(' ')
+        : '<span class="hint" style="margin:0">No groups attached</span>';
+      return `<div class="rule-row" style="padding:12px 0">
+        <div class="rule-head">
+          <span class="rule-name">${escHtml(f.mountPoint)}</span>
+          <span class="badge badge-off">Quota: ${escHtml(f.quotaLabel || 'none')}</span>
+          <span class="badge badge-off">${escHtml(f.sizeLabel || '0 B')} used</span>
+        </div>
+        <div class="chip-row" style="margin:8px 0">${grpChips}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input type="text" data-gf-add-input="${escHtml(f.id)}" placeholder="nextcloud:group" style="max-width:200px;padding:5px 8px;font-size:12px" />
+          <select data-gf-add-perms="${escHtml(f.id)}" style="max-width:140px;padding:5px 8px;font-size:12px">
+            <option value="1">Read-only</option>
+            <option value="15">Read &amp; write</option>
+            <option value="31">All</option>
+          </select>
+          <button type="button" class="btn btn-sm" data-gf-add-btn="${escHtml(f.id)}">Add group</button>
+        </div>
+      </div>`;
+    }).join('');
+  } catch (e) {
+    el.innerHTML = `<div class="empty" style="padding:14px">${escHtml(e.message)}</div>`;
+  }
+}
+
+$('btn-nc-gf-create').addEventListener('click', async () => {
+  const btn = $('btn-nc-gf-create');
+  const msg = $('nc-gf-msg');
+  const mountpoint = $('nc-gf-name').value.trim();
+  if (!mountpoint) { msg.className = 'msg msg-err'; msg.textContent = 'Folder name required.'; return; }
+  btn.disabled = true;
+  msg.className = 'msg';
+  msg.textContent = 'Creating group folder…';
+  try {
+    await api('/auth/nextcloud/groupfolders', {
+      method: 'POST',
+      body: {
+        mountpoint,
+        quota: $('nc-gf-quota').value || null,
+        group: $('nc-gf-group').value.trim() || null,
+        permissions: Number($('nc-gf-perms').value),
+      },
+    });
+    $('nc-gf-name').value = '';
+    $('nc-gf-group').value = '';
+    msg.className = 'msg msg-ok';
+    msg.textContent = `Group folder "${mountpoint}" created.`;
+    await loadNcGroupFolders();
+  } catch (e) {
+    msg.className = 'msg msg-err';
+    msg.textContent = e.message;
+  }
+  btn.disabled = false;
+});
+
+$('nc-gf-list').addEventListener('click', async e => {
+  const rm = e.target.closest('button[data-gf-rm-id]');
+  if (rm) {
+    try {
+      await api(`/auth/nextcloud/groupfolders/${encodeURIComponent(rm.dataset.gfRmId)}/groups/${encodeURIComponent(rm.dataset.gfRmGroup)}`, { method: 'DELETE' });
+      toast('Group removed from folder.');
+      await loadNcGroupFolders();
+    } catch (err) { toast(err.message, 'err'); }
+    return;
+  }
+  const add = e.target.closest('button[data-gf-add-btn]');
+  if (add) {
+    const id = add.dataset.gfAddBtn;
+    const inp = $('nc-gf-list').querySelector(`input[data-gf-add-input="${CSS.escape(id)}"]`);
+    const sel = $('nc-gf-list').querySelector(`select[data-gf-add-perms="${CSS.escape(id)}"]`);
+    const group = inp?.value.trim();
+    if (!group) return;
+    try {
+      await api(`/auth/nextcloud/groupfolders/${encodeURIComponent(id)}/groups`, {
+        method: 'POST',
+        body: { group, permissions: Number(sel?.value || 1) },
+      });
+      toast(`Added ${group}.`);
+      await loadNcGroupFolders();
+    } catch (err) { toast(err.message, 'err'); }
+  }
+});
+
 async function loadResourcesTab() {
   populateResourcePeopleSelects();
   renderBondsScopeList();
-  await Promise.allSettled([loadNcFiles(currentNcPath), loadNcShares()]);
+  await Promise.allSettled([loadNcFiles(currentNcPath), loadNcShares(), loadNcGroupFolders()]);
 }
 
 $('nc-crumbs').addEventListener('click', e => {
@@ -1497,6 +1665,7 @@ function fillEditForm(p, identities) {
   renderAffiliations(p);
   renderAccessRequest(p);
   $('edit-nc-uid').value = p.nextcloudUid || '';
+  $('edit-nc-quota').value = p.nextcloudQuota || '';
   $('edit-secondary-emails').value = (p.secondaryEmails || []).join('\n');
   $('edit-phone-numbers').value = (p.phoneNumbers || []).join('\n');
 
@@ -1691,6 +1860,7 @@ $('btn-modal-save').addEventListener('click', async () => {
     entitlements: tagState['edit-entitlements'],
     tags: tagState['edit-tags'],
     nextcloudUid: $('edit-nc-uid').value.trim() || null,
+    nextcloudQuota: $('edit-nc-quota').value || null,
     secondaryEmails: $('edit-secondary-emails').value.split('\n').map(e => e.trim()).filter(Boolean),
     phoneNumbers: $('edit-phone-numbers').value.split('\n').map(p => p.trim()).filter(Boolean),
   };
@@ -1847,8 +2017,23 @@ function renderPickers(filter = '') {
   $('r-labels').innerHTML = (vocabulary.labels || []).map(l => `<label><input type="checkbox" data-kind="label" value="${escHtml(l.slug)}" data-name="${escHtml(l.name)}"><span>${escHtml(l.name)}</span></label>`).join('');
 }
 $('r-group-filter').addEventListener('input', e => { if (vocabulary) renderPickers(e.target.value); });
+let editingRuleId = null;
+let loadedRulesCache = [];
+function resetRuleForm() {
+  editingRuleId = null;
+  $('rule-form-heading').textContent = 'New rule';
+  $('btn-rule-save').textContent = 'Save rule';
+  $('btn-rule-cancel').style.display = 'none';
+  $('r-name').value = '';
+  $('r-mode').value = 'any';
+  $('r-nc-quota').value = '';
+  document.querySelectorAll('.picker input:checked').forEach(i => { i.checked = false; });
+  tagState['r-projects'] = []; renderTagWrap('r-projects');
+  tagState['r-entitlements'] = []; renderTagWrap('r-entitlements');
+  invalidatePreview();
+}
 function invalidatePreview() { previewedRule = null; $('btn-rule-save').disabled = true; $('rule-preview').style.display = 'none'; }
-['r-name', 'r-mode', 'r-groups', 'r-labels', 'r-projects-wrap', 'r-entitlements-wrap'].forEach(id => {
+['r-name', 'r-mode', 'r-nc-quota', 'r-groups', 'r-labels', 'r-projects-wrap', 'r-entitlements-wrap'].forEach(id => {
   $(id).addEventListener('input', invalidatePreview);
   $(id).addEventListener('change', invalidatePreview);
 });
@@ -1856,8 +2041,18 @@ function collectRule() {
   ['r-projects', 'r-entitlements'].forEach(flushTagInput);
   const checked = kind => [...document.querySelectorAll(`.picker input[data-kind="${kind}"]:checked`)]
     .map(i => ({ [kind === 'group' ? 'id' : 'slug']: kind === 'group' ? Number(i.value) : i.value, name: i.dataset.name }));
-  return { name: $('r-name').value.trim(), match: { mode: $('r-mode').value, groups: checked('group'), labels: checked('label') }, grant: { projects: tagState['r-projects'], entitlements: tagState['r-entitlements'] } };
+  const ncQuota = $('r-nc-quota').value || null;
+  return {
+    name: $('r-name').value.trim(),
+    match: { mode: $('r-mode').value, groups: checked('group'), labels: checked('label') },
+    grant: {
+      projects: tagState['r-projects'],
+      entitlements: tagState['r-entitlements'],
+      ...(ncQuota !== null ? { nextcloudQuota: ncQuota } : {}),
+    },
+  };
 }
+$('btn-rule-cancel').addEventListener('click', resetRuleForm);
 $('btn-rule-preview').addEventListener('click', async () => {
   try {
     const draft = collectRule();
@@ -1872,13 +2067,14 @@ $('btn-rule-preview').addEventListener('click', async () => {
 $('btn-rule-save').addEventListener('click', async () => {
   if (!previewedRule) return;
   try {
-    await api('/auth/rules', { method: 'POST', body: previewedRule });
-    toast('Rule saved.');
-    $('r-name').value = '';
-    document.querySelectorAll('.picker input:checked').forEach(i => { i.checked = false; });
-    tagState['r-projects'] = []; renderTagWrap('r-projects');
-    tagState['r-entitlements'] = []; renderTagWrap('r-entitlements');
-    invalidatePreview();
+    if (editingRuleId) {
+      await api(`/auth/rules/${encodeURIComponent(editingRuleId)}`, { method: 'PATCH', body: previewedRule });
+      toast('Rule updated.');
+    } else {
+      await api('/auth/rules', { method: 'POST', body: previewedRule });
+      toast('Rule saved.');
+    }
+    resetRuleForm();
     loadRules();
   } catch (e) { toast(e.message, 'err'); }
 });
@@ -1889,6 +2085,7 @@ async function loadRules() {
       api('/auth/rules'),
       api('/auth/nextcloud/shares').catch(() => ({ shares: [] })),
     ]);
+    loadedRulesCache = rules;
     const sharesByGroup = new Map();
     for (const s of (sharesRes.shares || [])) {
       if (Number(s.shareType) === 1 && s.shareWith) {
@@ -1903,7 +2100,9 @@ async function loadRules() {
       const ents = r.grant?.entitlements || [];
       const grants = [...(r.grant?.projects || []), ...ents].join(', ');
       const folderHints = ents.flatMap(g => sharesByGroup.get(g) || []);
+      const quota = r.grant?.nextcloudQuota || null;
       const on = r.enabled !== false;
+      const quotaBadge = quota ? `<span class="badge badge-off">Quota: ${escHtml(quota)}</span>` : '';
       const hintHtml = folderHints.length
         ? `<div class="hint" style="margin:4px 0 0">Nextcloud folder${folderHints.length === 1 ? '' : 's'}: ${folderHints.map(f => `<code>${escHtml(f)}</code>`).join(' · ')}</div>`
         : '';
@@ -1911,6 +2110,8 @@ async function loadRules() {
         <div class="rule-head">
           <span class="rule-name">${escHtml(r.name)}</span>
           <span class="badge ${on ? 'badge-approved' : 'badge-off'}">${on ? 'enabled' : 'disabled'}</span>
+          ${quotaBadge}
+          <button type="button" class="btn btn-sm" data-rule-edit="${escHtml(r.id)}">Edit</button>
           <button type="button" class="btn btn-sm" data-rule-toggle="${escHtml(r.id)}" data-enabled="${!on}">${on ? 'Disable' : 'Enable'}</button>
           <button type="button" class="btn-danger btn-sm" data-rule-del="${escHtml(r.id)}" data-rule-name="${escHtml(r.name)}">Delete</button>
         </div>
@@ -1921,6 +2122,27 @@ async function loadRules() {
   } catch (e) { el.innerHTML = `<div class="empty">${escHtml(e.message)}</div>`; }
 }
 $('rules-list').addEventListener('click', async e => {
+  const ebtn = e.target.closest('button[data-rule-edit]');
+  if (ebtn) {
+    const r = loadedRulesCache.find(x => x.id === ebtn.dataset.ruleEdit);
+    if (!r) return;
+    editingRuleId = r.id;
+    $('rule-form-heading').textContent = `Edit rule: ${r.name}`;
+    $('btn-rule-save').textContent = 'Update rule';
+    $('btn-rule-cancel').style.display = '';
+    $('r-name').value = r.name || '';
+    $('r-mode').value = r.match?.mode || 'any';
+    $('r-nc-quota').value = r.grant?.nextcloudQuota || '';
+    const gIds = new Set((r.match?.groups || []).map(g => String(g.id)));
+    const lSlugs = new Set((r.match?.labels || []).map(l => String(l.slug)));
+    document.querySelectorAll('.picker input[data-kind="group"]').forEach(i => { i.checked = gIds.has(String(i.value)); });
+    document.querySelectorAll('.picker input[data-kind="label"]').forEach(i => { i.checked = lSlugs.has(String(i.value)); });
+    tagState['r-projects'] = [...(r.grant?.projects || [])]; renderTagWrap('r-projects');
+    tagState['r-entitlements'] = [...(r.grant?.entitlements || [])]; renderTagWrap('r-entitlements');
+    invalidatePreview();
+    $('rule-form-heading').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
   const tbtn = e.target.closest('button[data-rule-toggle]');
   if (tbtn) {
     try { await api(`/auth/rules/${tbtn.dataset.ruleToggle}`, { method: 'PATCH', body: { enabled: tbtn.dataset.enabled === 'true' } }); loadRules(); }
