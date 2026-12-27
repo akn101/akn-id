@@ -2081,9 +2081,10 @@ $('btn-rule-save').addEventListener('click', async () => {
 async function loadRules() {
   const el = $('rules-list');
   try {
-    const [{ rules = [] }, sharesRes] = await Promise.all([
+    const [{ rules = [] }, sharesRes, gfRes] = await Promise.all([
       api('/auth/rules'),
       api('/auth/nextcloud/shares').catch(() => ({ shares: [] })),
+      api('/auth/nextcloud/groupfolders').catch(() => ({ folders: [] })),
     ]);
     loadedRulesCache = rules;
     const sharesByGroup = new Map();
@@ -2092,6 +2093,15 @@ async function loadRules() {
         const list = sharesByGroup.get(s.shareWith) || [];
         list.push(`${s.path} (${s.permissionLabel === 'read-write' ? 'Read & Write' : 'Read-only'})`);
         sharesByGroup.set(s.shareWith, list);
+      }
+    }
+    for (const f of (gfRes.folders || [])) {
+      for (const g of (f.groups || [])) {
+        if (!g?.group) continue;
+        const list = sharesByGroup.get(g.group) || [];
+        const pLabel = g.permissionLabel === 'all' ? 'All' : (g.permissionLabel === 'read-write' ? 'Read & Write' : 'Read-only');
+        list.push(`${f.mountPoint} (Team folder · ${pLabel})`);
+        sharesByGroup.set(g.group, list);
       }
     }
     if (!rules.length) { el.innerHTML = '<div class="empty">No rules configured.</div>'; return; }
