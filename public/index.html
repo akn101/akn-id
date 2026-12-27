@@ -34,19 +34,6 @@
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
 }
 .auth-card.wide { max-width: 600px; }
-.context-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--card-border-strong);
-  border-radius: 6px;
-  padding: 3px 9px;
-  margin-bottom: 14px;
-}
 .auth-title {
   font-size: 1.5rem;
   font-weight: 600;
@@ -274,8 +261,7 @@
 
     <!-- Sign in -->
     <div id="view-signin" style="display:none">
-      <div class="context-pill" id="context-pill" hidden></div>
-      <div class="auth-title">Welcome back</div>
+      <div class="auth-title" id="signin-title">Welcome back</div>
       <div class="auth-sub" id="signin-sub">Sign in with your akn.id account.</div>
       <form id="signin-form" novalidate>
         <div class="field">
@@ -623,14 +609,13 @@ function hasProjectAccess(session, project) {
   );
 }
 
-// Show destination badge on sign-in card when redirecting to a specific app
+// Show destination heading on sign-in card when redirecting to a specific app
 if (safeRedirect) {
   const proj = projectFor(safeRedirect);
-  const label = PROJECT_LABELS[proj] || new URL(safeRedirect).hostname;
-  const pill = document.getElementById('context-pill');
-  pill.textContent = `Continue to ${label}`;
-  pill.hidden = false;
-  document.getElementById('signin-sub').textContent = `Sign in with akn.id to open ${label}.`;
+  const host = new URL(safeRedirect).hostname;
+  const label = PROJECT_LABELS[proj] || host;
+  document.getElementById('signin-title').textContent = `Sign in to ${label}`;
+  document.getElementById('signin-sub').textContent = `Use your akn.id account to open ${host}.`;
 }
 
 function showView(name) {
