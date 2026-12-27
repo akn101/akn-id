@@ -550,12 +550,13 @@ const APPS = [
   { key: 'pbx', name: 'PBX', url: 'https://pbx.akn.me.uk', host: 'pbx.akn.me.uk', icon: '<path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 8.81 19.79 19.79 0 01.01 2.18 2 2 0 012 .01h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 7.91a16 16 0 006.18 6.18l1.27-.83a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/>' },
   { key: 'startpage', name: 'Startpage', url: 'https://startpage.akn.me.uk', host: 'startpage.akn.me.uk', icon: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>' },
   { key: 'thoughts', name: 'Thoughts', url: 'https://thoughts.akn.me.uk', host: 'thoughts.akn.me.uk', icon: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' },
+  { key: 'life', name: 'Life', url: 'https://life.akn.me.uk', host: 'life.akn.me.uk', adminOnly: true, icon: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>' },
 ];
 
 const PROJECT_LABELS = {
   pbx: 'PBX', aria: 'Bonds', colocate: 'Dawarich', pico: 'Photos',
   letters: 'Letters', startpage: 'Startpage', thoughts: 'Thoughts',
-  docs: 'Docs', music: 'Music', nextcloud: 'Nextcloud', halcyon: 'akn.me.uk',
+  docs: 'Docs', music: 'Music', nextcloud: 'Nextcloud', life: 'Life', halcyon: 'akn.me.uk',
 };
 
 const params = new URLSearchParams(location.search);
@@ -594,6 +595,7 @@ function projectFor(dest) {
     if (sub === 'letters') return 'letters';
     if (sub === 'startpage') return 'startpage';
     if (sub === 'thoughts') return 'thoughts';
+    if (sub === 'life') return 'life';
     if (sub === 'docs' || sub === 'docs-next') return 'docs';
     if (sub === 'cloud' || sub === 'casanova') return u.pathname.startsWith('/music') ? 'music' : 'nextcloud';
     if (['halcyon', 'www', 'akn'].includes(sub)) return 'halcyon';
@@ -602,6 +604,7 @@ function projectFor(dest) {
 }
 
 function hasProjectAccess(session, project) {
+  if (project === 'life') return session?.role === 'admin';
   return Boolean(
     session?.role === 'admin' ||
     session?.projects?.includes('*') ||
