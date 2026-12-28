@@ -539,8 +539,11 @@
       <div class="hint" style="margin:-4px 0 10px">Apps using akn.id OpenID Connect. The label on the right shows which project tag a user needs to sign in.</div>
       <div class="card card-flush" id="svc-oidc-list" style="margin-bottom:18px"><div class="empty">Open this tab to load connected services.</div></div>
 
-      <div class="section-title">Personal service catalog</div>
-      <div class="hint" style="margin:-4px 0 10px">Services shown in the akn.id app launcher and how each checks your session.</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px">
+        <div class="section-title" style="margin:0">Personal service catalog</div>
+        <button type="button" class="btn btn-sm" id="btn-svc-refresh">Refresh health</button>
+      </div>
+      <div class="hint" style="margin:0 0 10px">Services shown in the akn.id app launcher and how each checks your session.</div>
       <div class="card card-flush" id="svc-catalog-list"><div class="empty">Open this tab to load catalog.</div></div>
     </div>
 
@@ -815,6 +818,7 @@
     </div>
 
     <div class="modal-footer">
+      <button type="button" class="btn" id="btn-revoke-person-sessions" style="margin-right:auto">Revoke sessions</button>
       <button type="button" class="btn-danger" id="btn-modal-reject">Reject</button>
       <button type="button" class="btn-approve" id="btn-modal-approve">Approve</button>
       <button type="button" class="btn-primary" id="btn-modal-save">Save changes</button>
@@ -1873,6 +1877,21 @@ $('btn-modal-save').addEventListener('click', async () => {
 });
 $('btn-modal-approve').addEventListener('click', () => { $('edit-status').value = 'approved'; $('btn-modal-save').click(); });
 $('btn-modal-reject').addEventListener('click', () => { $('edit-status').value = 'rejected'; $('btn-modal-save').click(); });
+$('btn-revoke-person-sessions').addEventListener('click', async () => {
+  if (!editPersonId) return;
+  if (!confirm('Sign this person out of all devices and revoke OIDC tokens?')) return;
+  const btn = $('btn-revoke-person-sessions');
+  btn.disabled = true;
+  try {
+    const out = await api(`/auth/people/${encodeURIComponent(editPersonId)}/revoke-sessions`, { method: 'POST' });
+    const fbCount = out.revokedFirebaseUids?.length || 0;
+    const oidcCount = out.revokedOidcTokens || 0;
+    toast(`Revoked ${fbCount} Firebase ${fbCount === 1 ? 'session' : 'sessions'} & ${oidcCount} OIDC ${oidcCount === 1 ? 'token' : 'tokens'}.`);
+  } catch (e) {
+    toast(e.message, 'err');
+  }
+  btn.disabled = false;
+});
 
 $('btn-link-identity').addEventListener('click', async () => {
   const uid = $('link-uid').value.trim();
@@ -2166,9 +2185,9 @@ $('rules-list').addEventListener('click', async e => {
   }
 });
 
-async function loadServicesTab() {
+async function loadServicesTab(forceRefresh = false) {
   try {
-    const data = await api('/auth/admin/services');
+    const data = await api(`/auth/admin/services${forceRefresh ? '?refresh=1' : ''}`);
     const b = data.bonds || {};
     $('svc-bonds-health').innerHTML = b.reachable
       ? `<span class="badge badge-approved">Reachable</span> <span style="margin-left:6px">${escHtml(b.index?.contacts ?? 0)} contacts · ${escHtml(b.index?.keys ?? 0)} keys</span>`
@@ -2197,21 +2216,40 @@ async function loadServicesTab() {
       if (k === 'sso') return 'Direct SSO';
       return t || '—';
     };
+    const healthMap = data.serviceHealth || {};
     const catalog = data.services || [];
     $('svc-catalog-list').innerHTML = catalog.length
-      ? catalog.map(s => `
+      ? catalog.map(s => {
+          const h = healthMap[s.key];
+          const healthBadge = h
+            ? (h.reachable
+                ? `<span class="badge badge-approved">Online${Number.isFinite(h.latencyMs) ? ` · ${h.latencyMs}ms` : ''}</span>`
+                : `<span class="badge badge-rejected">Down${h.status ? ` · ${h.status}` : ''}</span>`)
+            : '';
+          const extraLink = s.key === 'life'
+            ? `<a href="https://life.akn.me.uk/oauth/apps" target="_blank" rel="noopener" style="font-size:12px;color:var(--accent-strong);text-decoration:none;margin-left:8px">MCP apps ↗</a>`
+            : '';
+          return `
           <div class="rule-row">
             <div class="rule-head">
-              <span class="rule-name"><a href="${escHtml(s.ssoUrl || s.url)}" style="color:inherit;text-decoration:none">${escHtml(s.name)}</a></span>
-              <span class="badge badge-off">${escHtml(authTypeLabel(s.authType))}</span>
+              <span class="rule-name"><a href="${escHtml(s.ssoUrl || s.url)}" style="color:inherit;text-decoration:none">${escHtml(s.name)}</a>${extraLink}</span>
+              <span style="display:inline-flex;align-items:center;gap:6px">${healthBadge}<span class="badge badge-off">${escHtml(authTypeLabel(s.authType))}</span></span>
             </div>
             <div class="rule-body">${escHtml(s.host)} · key <code>${escHtml(s.key)}</code></div>
-          </div>`).join('')
+          </div>`;
+        }).join('')
       : '<div class="empty">No services configured.</div>';
   } catch (e) {
     $('svc-oidc-list').innerHTML = `<div class="empty">${escHtml(e.message)}</div>`;
   }
 }
+
+$('btn-svc-refresh').addEventListener('click', async () => {
+  const btn = $('btn-svc-refresh');
+  btn.disabled = true;
+  await loadServicesTab(true);
+  btn.disabled = false;
+});
 
 $('btn-nc-plan').addEventListener('click', async () => {
   const btn = $('btn-nc-plan'); btn.disabled = true;
